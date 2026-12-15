@@ -109,6 +109,7 @@ def build_dataset(
     _write_jsonl(out_dir / "questions.jsonl", questions_rows)
     _write_jsonl(out_dir / "consent.jsonl", consent_rows)
     manifest = {
+        "canary": "indicmembench:canary:9f3a8c2e-7b41-4d09-a61e-20261215",
         "split": split,
         "mode": mode,
         "seed": base_seed,

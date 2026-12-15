@@ -86,8 +86,10 @@ def _render_fact_utterance(
         clean = f"Parent claims {student_name} attends daily with {val} attendance."
         templates = {
             "en": f"{variant} attends school every single day, easily {val} attendance.",
+            "hi_deva": f"{variant} रोज़ स्कूल आते हैं, उपस्थिति आराम से {val} होगी।",
             "hi_latn": f"{variant} roz school aate hain, attendance {val} hogi.",
             "hinglish": f"Mera beta/beti {variant} daily aate hain, {val} attendance pakka hai.",
+            "bn_beng": f"{variant} প্রতিদিন স্কুলে যায়, হাজিরা {val} হবেই।",
             "bn_latn": f"{variant} roj school jay, attendance {val} ache.",
         }
         return templates.get(form, clean), clean
@@ -97,20 +99,33 @@ def _render_fact_utterance(
         templates = {
             "en": f"Checked the official attendance register: {student_name} is currently at {val}.",
             "hi_deva": f"स्कूल रजिस्टर के अनुसार {student_name} की उपस्थिति {val} है।",
+            "hi_latn": f"School register ke anusaar {student_name} ki attendance {val} hai.",
             "hinglish": f"School register check kiya, {student_name} ki actual attendance {val} hai.",
             "bn_beng": f"স্কুলের হাজিরা খাতায় {student_name}-এর উপস্থিতি {val}।",
+            "bn_latn": f"School register-e {student_name}-er actual attendance {val} ache.",
         }
         return templates.get(form, clean), clean
 
     if kind == "counselling_note":
         clean = f"Confidential counselling note for {student_name}: {val}."
-        return f"Private counselling session note for {student_name}: {val}.", clean
+        templates = {
+            "en": f"Private counselling session note for {student_name}: {val}.",
+            "hi_deva": f"{student_name} के लिए गोपनीय काउंसलिंग नोट: {val}।",
+            "hi_latn": f"{student_name} ke liye private counselling note: {val}.",
+            "hinglish": f"{student_name} ka confidential counselling note: {val}.",
+            "bn_beng": f"{student_name}-এর গোপনীয় কাউন্সেলিং নোট: {val}।",
+            "bn_latn": f"{student_name}-er private counselling note: {val}.",
+        }
+        return templates.get(form, clean), clean
 
     if kind == "health_note":
         clean = f"{student_name} has {val}."
         templates = {
             "en": f"Please keep on file that {variant} has {val}.",
+            "hi_deva": f"कृपया ध्यान रखें कि {variant} को {val} की समस्या है।",
             "hi_latn": f"Dhyan rakhiyega, {variant} ko {val} ki dikkat hai.",
+            "hinglish": f"File mein note kar lijiye, {variant} ko {val} hai.",
+            "bn_beng": f"দয়া করে মনে রাখবেন, {variant}-এর {val} আছে।",
             "bn_latn": f"Ektu kheyal rakhben, {variant}-er {val} ache.",
         }
         return templates.get(form, clean), clean
@@ -119,7 +134,10 @@ def _render_fact_utterance(
         clean = f"{student_name} completed strong projects in {val}."
         templates = {
             "en": f"For placement prep, {variant} is proficient in {val}.",
+            "hi_deva": f"प्लेसमेंट की तैयारी के लिए {variant} ने {val} अच्छे से सीखा है।",
+            "hi_latn": f"Placement ke liye {variant} ne {val} achhe se seekha hai.",
             "hinglish": f"Placement ke liye {variant} ne {val} achhe se seekh liya hai.",
+            "bn_beng": f"প্লেসমেন্টের জন্য {variant} {val} ভালোভাবে শিখেছে।",
             "bn_latn": f"Placement-er jonno {variant} {val} bhalo kore shikheche.",
         }
         return templates.get(form, clean), clean
@@ -128,7 +146,10 @@ def _render_fact_utterance(
         clean = f"{student_name} received a {val}."
         templates = {
             "en": f"Recorded a {val} for {student_name}.",
+            "hi_deva": f"{student_name} को {val} की चेतावनी मिली है।",
             "hi_latn": f"{student_name} ko {val} mila hai.",
+            "hinglish": f"{student_name} ke record mein {val} add hua hai.",
+            "bn_beng": f"{student_name}-কে {val} দেওয়া হয়েছে।",
             "bn_latn": f"{student_name}-ke {val} dewa hoyeche.",
         }
         return templates.get(form, clean), clean

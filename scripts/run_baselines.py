@@ -6,6 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
+from baselines.fact_memory import StructuredMemoryBaseline
 from baselines.full_context import FullContextBaseline
 from baselines.interface import run_system_on_split
 from baselines.keyword_search import KeywordSearchBaseline
@@ -23,6 +24,7 @@ def run_all_baselines(data_dir: str | Path, output_dir: str | Path, k: int = 3) 
         "keyword_search": KeywordSearchBaseline,
         "plain_retrieval": RetrievalBaseline,
         "full_context": FullContextBaseline,
+        "structured_memory": StructuredMemoryBaseline,
     }
     summary: dict[str, dict] = {}
     for name, cls in factories.items():
