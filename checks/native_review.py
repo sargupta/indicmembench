@@ -101,12 +101,48 @@ def cohens_kappa(labels_a: list[int], labels_b: list[int]) -> float:
     return round((po - pe) / (1.0 - pe), 4)
 
 
+def compute_review_summary(csv_path: str | Path, judge_jsonl: str | Path | None = None) -> dict:
+    """Summarize completed native-speaker CSVs and optional human-vs-AI-judge agreement."""
+    rows = list(csv.DictReader(Path(csv_path).open("r", encoding="utf-8", newline="")))
+    nat = [int(r["naturalness_ok"]) for r in rows if r.get("naturalness_ok", "").strip() in {"0", "1"}]
+    gold = [int(r["gold_correct"]) for r in rows if r.get("gold_correct", "").strip() in {"0", "1"}]
+
+    summary: dict = {
+        "total_rows": len(rows),
+        "naturalness_checked": len(nat),
+        "naturalness_rate": round(sum(nat) / len(nat), 4) if nat else None,
+        "gold_checked": len(gold),
+        "gold_correct_rate": round(sum(gold) / len(gold), 4) if gold else None,
+    }
+
+    if judge_jsonl and Path(judge_jsonl).exists():
+        j_map = {
+            r["q_id"]: (1 if float(r["score"]) >= 0.5 else 0)
+            for r in _load_jsonl(Path(judge_jsonl))
+        }
+        aligned_h, aligned_j = [], []
+        for r in rows:
+            val = r.get("gold_correct", "").strip()
+            if val in {"0", "1"} and r["q_id"] in j_map:
+                aligned_h.append(int(val))
+                aligned_j.append(j_map[r["q_id"]])
+        summary["agreement_n"] = len(aligned_h)
+        summary["human_judge_kappa"] = cohens_kappa(aligned_h, aligned_j) if aligned_h else None
+    return summary
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Export native-speaker and expert-panel review samples.")
-    parser.add_argument("--data-dir", required=True)
+    parser = argparse.ArgumentParser(description="Export native-speaker samples or score completed reviews.")
+    parser.add_argument("--data-dir", default="data/dev")
     parser.add_argument("--output-dir", default="outputs/review")
     parser.add_argument("--per-language", type=int, default=10)
+    parser.add_argument("--score-csv", default=None, help="Completed native review CSV to summarize")
+    parser.add_argument("--judge-jsonl", default=None, help="Optional judge_scores.jsonl for kappa check")
     args = parser.parse_args()
+
+    if args.score_csv:
+        print(json.dumps(compute_review_summary(args.score_csv, args.judge_jsonl), indent=2))
+        return
 
     files = export_native_samples(args.data_dir, args.output_dir, per_language=args.per_language)
     expert = export_expert_rubric_sample(args.data_dir, Path(args.output_dir) / "expert_rubric_sample.csv")

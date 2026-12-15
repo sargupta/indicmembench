@@ -71,3 +71,43 @@ def judge_free_text_answer(
         "score": average_judge_scores(list(per_judge.values())),
         "per_judge": per_judge,
     }
+
+
+def main() -> None:
+    import argparse
+    import json
+    from pathlib import Path
+
+    import yaml
+
+    parser = argparse.ArgumentParser(description="Run dual-LLM judge on free-text answers (handover/consent).")
+    parser.add_argument("--questions", required=True)
+    parser.add_argument("--answers", required=True)
+    parser.add_argument("--models-config", default="config/models.yaml")
+    parser.add_argument("--tested-family", required=True, help="Model family of the tested system")
+    parser.add_argument("--output", default="outputs/judge_scores.jsonl")
+    args = parser.parse_args()
+
+    cfg = yaml.safe_load(Path(args.models_config).read_text(encoding="utf-8"))
+    judges = [JudgeConfig(model_family=j["model_family"], model_id=j["model_id"]) for j in cfg["judges"]]
+    questions = [json.loads(l) for l in Path(args.questions).read_text(encoding="utf-8").splitlines() if l.strip()]
+    ans_map = {
+        a["q_id"]: a["answer"]
+        for a in (json.loads(l) for l in Path(args.answers).read_text(encoding="utf-8").splitlines() if l.strip())
+    }
+
+    results = []
+    for q in questions:
+        if q["ability"] not in {"handover", "consent"}:
+            continue
+        res = judge_free_text_answer(q, ans_map.get(q["q_id"], ""), judges, args.tested_family)
+        results.append({"q_id": q["q_id"], "ability": q["ability"], "form": q["form"], **res})
+
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(json.dumps(r) for r in results) + ("\n" if results else ""), encoding="utf-8")
+    print(f"Scored {len(results)} free-text items -> {out}")
+
+
+if __name__ == "__main__":
+    main()

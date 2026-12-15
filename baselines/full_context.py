@@ -73,8 +73,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run full_context baseline on IndicMemBench.")
     parser.add_argument("--data-dir", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--model-family", default=None, help="Optional LLM family (openai, anthropic, google)")
+    parser.add_argument("--model-id", default=None, help="Optional LLM model ID")
     args = parser.parse_args()
-    run_system_on_split(FullContextBaseline, args.data_dir, args.output)
+    run_system_on_split(
+        lambda: FullContextBaseline(model_family=args.model_family, model_id=args.model_id),
+        args.data_dir,
+        args.output,
+    )
     print(f"Wrote full_context answers to {args.output}")
 
 

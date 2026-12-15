@@ -7,7 +7,12 @@ import zipfile
 from pathlib import Path
 
 from checks.failure_audit import find_universal_failures
-from checks.native_review import cohens_kappa, export_expert_rubric_sample, export_native_samples
+from checks.native_review import (
+    cohens_kappa,
+    compute_review_summary,
+    export_expert_rubric_sample,
+    export_native_samples,
+)
 from checks.power_analysis import run_power_analysis
 from generator.dialogue import PromptCache
 from generator.generate import build_dataset
@@ -15,6 +20,7 @@ from scoring.inspect_task import build_inspect_samples
 from scoring.score import compute_shortcut_gap, paired_world_comparison, score_answers
 from scripts.package_handover import create_handover_zip
 from scripts.run_baselines import run_all_baselines
+from scripts.verify_all import verify_all_flows
 
 
 def test_power_analysis_and_native_review(tmp_path: Path) -> None:
@@ -78,3 +84,24 @@ def test_prompt_cache_inspect_baselines_and_handover(tmp_path: Path) -> None:
         names = zf.namelist()
         assert "HANDOVER_COMMIT.txt" in names
         assert "data/dev/questions.jsonl" in names
+
+
+def test_review_summary_and_verify_all(tmp_path: Path) -> None:
+    csv_path = tmp_path / "review.csv"
+    csv_path.write_text(
+        "q_id,naturalness_ok,gold_correct\nq1,1,1\nq2,1,0\n",
+        encoding="utf-8",
+    )
+    judge_path = tmp_path / "judge.jsonl"
+    judge_path.write_text(
+        '{"q_id":"q1","score":1.0}\n{"q_id":"q2","score":0.0}\n',
+        encoding="utf-8",
+    )
+    summary = compute_review_summary(csv_path, judge_path)
+    assert summary["naturalness_rate"] == 1.0
+    assert summary["gold_correct_rate"] == 0.5
+    assert summary["human_judge_kappa"] == 1.0
+
+    res = verify_all_flows()
+    assert res["status"] == "all_flows_passed"
+    assert res["leakage_overlap"] == 0
