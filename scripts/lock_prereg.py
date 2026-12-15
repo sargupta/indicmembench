@@ -12,6 +12,7 @@ def lock_prereg(prereg_path: str | Path = "PREREG.md", decisions_path: str | Pat
     p = Path(prereg_path)
     digest = hashlib.sha256(p.read_bytes()).hexdigest()
     d_path = Path(decisions_path)
+    d_path.parent.mkdir(parents=True, exist_ok=True)
     entry = f"- {date.today().isoformat()}: Locked PREREG.md SHA-256={digest} prior to test-set generation."
     existing = d_path.read_text(encoding="utf-8") if d_path.exists() else ""
     if digest not in existing:

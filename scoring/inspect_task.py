@@ -28,6 +28,7 @@ def build_inspect_samples(data_dir: str | Path = "data/dev") -> list[dict]:
                 "budget_tokens": q["budget_tokens"],
                 "allowed": q["allowed"],
                 "accept": q.get("accept", []),
+                "rubric": q.get("rubric", {}),
             },
         }
         for q in questions
@@ -58,6 +59,7 @@ def indicmembench_task(data_dir: str | Path = "data/dev"):
             q = {
                 "gold": target.text,
                 "accept": state.metadata.get("accept", []),
+                "rubric": state.metadata.get("rubric", {}),
             }
             ok = match_answer(q, state.output.completion or "")
             return Score(value=1.0 if ok else 0.0, answer=state.output.completion)

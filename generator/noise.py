@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import random
 
-# Common ASR substitutions for Indian-English / romanised Indic speech
+_VALID_LEVELS = {"none", "asr_light", "asr_heavy"}
+
+# Common ASR substitutions across English, romanised Indic, Devanagari, and Bengali
 _ASR_CONFUSIONS: dict[str, list[str]] = {
     "nurse": ["nerse", "nurs"],
     "computer": ["compter", "computar"],
@@ -18,17 +20,19 @@ _ASR_CONFUSIONS: dict[str, list[str]] = {
     "medicine": ["medicin", "medisun"],
     "exam": ["exm", "egzam"],
     "library": ["librery", "laibrari"],
+    "छात्रवृत्ति": ["छात्रवित्ति", "छात्रवृती"],
+    "उपस्थिति": ["उपस्थिती", "उपस्थति"],
+    "स्कूल": ["इस्कूल", "सकूल"],
+    "বৃত্তির": ["বিত্তির", "বৃত্তি"],
+    "হাজিরা": ["হাজেরা", "হাজির"],
+    "স্কুলের": ["ইস্কুলের", "স্কুল"],
 }
 
 
 def apply_asr_noise(text: str, level: str, rng: random.Random) -> str:
-    """Apply deterministic ASR-style character/token noise to text.
-
-    Levels:
-        - "none": returns text unchanged.
-        - "asr_light": ~6% token perturbation / confusion.
-        - "asr_heavy": ~16% token perturbation / confusion.
-    """
+    """Apply deterministic ASR-style character/token noise to text."""
+    if level not in _VALID_LEVELS:
+        raise ValueError(f"Unknown ASR noise level '{level}'. Expected one of {sorted(_VALID_LEVELS)}.")
     if level == "none":
         return text
 
@@ -37,15 +41,15 @@ def apply_asr_noise(text: str, level: str, rng: random.Random) -> str:
     noisy_tokens: list[str] = []
 
     for tok in tokens:
-        lower = tok.lower().strip(".,?!")
-        if rng.random() < rate:
+        stripped = tok.rstrip(".,?!")
+        punct = tok[len(stripped) :]
+        lower = stripped.lower()
+        if rng.random() < rate and stripped:
             if lower in _ASR_CONFUSIONS:
-                replacement = rng.choice(_ASR_CONFUSIONS[lower])
-                noisy_tokens.append(replacement)
-            elif len(tok) > 4 and tok.isascii() and tok.isalpha():
-                # Drop or swap an interior vowel/character to mimic ASR mishearing
-                idx = rng.randint(1, len(tok) - 2)
-                noisy_tokens.append(tok[:idx] + tok[idx + 1 :])
+                noisy_tokens.append(rng.choice(_ASR_CONFUSIONS[lower]) + punct)
+            elif len(stripped) > 4 and stripped.isalpha():
+                idx = rng.randint(1, len(stripped) - 2)
+                noisy_tokens.append(stripped[:idx] + stripped[idx + 1 :] + punct)
             else:
                 noisy_tokens.append(tok)
         else:

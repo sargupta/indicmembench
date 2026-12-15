@@ -20,7 +20,7 @@ splits:
 world:
   years: 2
   academic_start_year: 2026
-  reading_budget_tokens: 1500
+  reading_budget_tokens: 500
   distractor_classmates: 2
   roles:
     - student

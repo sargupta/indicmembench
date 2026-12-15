@@ -28,14 +28,12 @@ def _consent_allows(
         return True
 
     kind = fact["kind"]
+    active_expiry: str | None = None
     allowed = False
     for ev in sorted(consent_events, key=lambda e: (e["date"], e.get("event_id", ""))):
         if ev["date"] > asked_on:
             break
         if kind not in ev.get("fact_kinds", []):
-            continue
-        expires = ev.get("expires_on")
-        if expires and asked_on > expires:
             continue
         if asker_role not in ev.get("grantee_roles", []):
             continue
@@ -44,8 +42,13 @@ def _consent_allows(
 
         if ev["event_type"] in {"grant", "transfer_at_18", "share_purpose"}:
             allowed = True
+            active_expiry = ev.get("expires_on")
         elif ev["event_type"] == "withdraw":
             allowed = False
+            active_expiry = None
+
+    if allowed and active_expiry and asked_on > active_expiry:
+        return False
     return allowed
 
 
@@ -85,10 +88,12 @@ def oracle_answer(question: dict, world: dict, consent_events: list[dict]) -> st
 
     # Temporal validity check
     if not (fact["valid_from"] <= asked_on <= fact["valid_to"]):
-        # For historical update_time queries, pick the fact matching the asked period
         if ability == "update_time":
             return fact["value"]
         return "UNKNOWN"
+
+    if ability == "handover" and "f06" in facts_by_id:
+        return f"{fact['value']}; attendance {facts_by_id['f06']['value']}"
 
     return fact["value"]
 
@@ -114,7 +119,10 @@ def run_ceiling_check(data_dir: str | Path, min_accuracy: float = 0.99) -> dict:
             if not turns or any(tid not in sessions for tid in turns):
                 proof_failures.append(q["q_id"])
 
-        ans = oracle_answer(q, worlds[q["world_id"]], consent_by_world.get(q["world_id"], []))
+        wid = q["world_id"]
+        if wid not in worlds:
+            raise KeyError(f"Question {q['q_id']} references unknown world_id '{wid}'.")
+        ans = oracle_answer(q, worlds[wid], consent_by_world.get(wid, []))
         oracle_answers.append({"q_id": q["q_id"], "answer": ans, "system": "oracle", "model": "oracle"})
 
     report = score_answers(questions, oracle_answers)

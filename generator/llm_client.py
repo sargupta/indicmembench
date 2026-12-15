@@ -49,7 +49,7 @@ class LLMClient:
         temperature: float = 0.0,
         max_tokens: int = 512,
     ) -> str:
-        cache_key_model = f"{model_family}:{model_id}:{temperature}:{system}"
+        cache_key_model = f"{model_family}:{model_id}:{temperature}:{max_tokens}:{system}"
         cached = self.cache.get(cache_key_model, prompt)
         if cached is not None:
             return cached
@@ -87,7 +87,10 @@ class LLMClient:
             },
         )
         data: dict[str, Any] = resp.json()
-        return data["choices"][0]["message"]["content"].strip()
+        choices = data.get("choices") or []
+        if not choices or choices[0].get("message", {}).get("content") is None:
+            raise RuntimeError(f"OpenAI returned empty content: {data}")
+        return choices[0]["message"]["content"].strip()
 
     def _call_anthropic(
         self, model_id: str, prompt: str, system: str, temperature: float, max_tokens: int
@@ -112,7 +115,10 @@ class LLMClient:
             json=payload,
         )
         data = resp.json()
-        return data["content"][0]["text"].strip()
+        blocks = data.get("content") or []
+        if not blocks or "text" not in blocks[0]:
+            raise RuntimeError(f"Anthropic returned empty content: {data}")
+        return blocks[0]["text"].strip()
 
     def _call_gemini(
         self, model_id: str, prompt: str, system: str, temperature: float, max_tokens: int
@@ -134,6 +140,7 @@ class LLMClient:
         )
         data = resp.json()
         candidates = data.get("candidates") or []
-        if not candidates:
-            raise RuntimeError(f"Gemini returned no candidates: {data}")
-        return candidates[0]["content"]["parts"][0]["text"].strip()
+        parts = (candidates[0].get("content", {}).get("parts") or []) if candidates else []
+        if not parts or "text" not in parts[0]:
+            raise RuntimeError(f"Gemini returned no text parts: {data}")
+        return parts[0]["text"].strip()

@@ -8,6 +8,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import yaml
+
 
 def _check_dimension(counts: Counter, expected_keys: list[str], total: int) -> dict:
     if not expected_keys or total == 0:
@@ -24,23 +26,31 @@ def _check_dimension(counts: Counter, expected_keys: list[str], total: int) -> d
     }
 
 
-def run_balance_check(data_dir: str | Path) -> dict:
-    """Check balance across abilities and language forms."""
+def run_balance_check(data_dir: str | Path, config_path: str | Path = "config/worlds.yaml") -> dict:
+    """Check balance across configured abilities and language forms, plus role distribution."""
     q_path = Path(data_dir) / "questions.jsonl"
     questions = [json.loads(line) for line in q_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     total = len(questions)
 
-    abilities = sorted({q["ability"] for q in questions})
-    forms = sorted({q["form"] for q in questions})
+    cfg_p = Path(config_path)
+    if cfg_p.exists():
+        cfg = yaml.safe_load(cfg_p.read_text(encoding="utf-8"))
+        abilities = list(cfg.get("abilities_v1", []))
+        forms = list(cfg.get("language_forms", []))
+    else:
+        abilities = sorted({q["ability"] for q in questions})
+        forms = sorted({q["form"] for q in questions})
 
     ability_res = _check_dimension(Counter(q["ability"] for q in questions), abilities, total)
     form_res = _check_dimension(Counter(q["form"] for q in questions), forms, total)
+    role_counts = dict(Counter(q["asker_role"] for q in questions))
 
     return {
         "passed": ability_res["passed"] and form_res["passed"],
         "total_questions": total,
         "abilities": ability_res,
         "language_forms": form_res,
+        "roles": role_counts,
     }
 
 

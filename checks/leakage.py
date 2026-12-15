@@ -47,6 +47,7 @@ def run_leakage_check(
     dev_dir: str | Path = "data/dev",
     test_dir: str | Path = "data/test",
     models_config: str | Path = "config/models.yaml",
+    require_nonempty: bool = False,
 ) -> dict:
     """Check dev/test/config near-copy text overlap and writer/judge/tested model-family separation."""
     dev_texts = _load_texts(Path(dev_dir))
@@ -60,9 +61,12 @@ def run_leakage_check(
 
     judge_families = {j["model_family"] for j in cfg.get("judges", [])}
     writer_disjoint = test_writer_family != dev_writer_family
+    nonempty_ok = (len(dev_texts) > 0 and len(test_texts) > 0) if require_nonempty else True
 
     return {
-        "passed": len(overlap) == 0 and writer_disjoint,
+        "passed": len(overlap) == 0 and writer_disjoint and nonempty_ok,
+        "dev_texts_count": len(dev_texts),
+        "test_texts_count": len(test_texts),
         "text_overlap_count": len(overlap),
         "sample_overlaps": overlap[:5],
         "writer_families_disjoint": writer_disjoint,

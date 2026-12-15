@@ -15,7 +15,15 @@ from baselines.retrieval import RetrievalBaseline
 from scoring.score import score_answers, score_pass_k
 
 
-def run_all_baselines(data_dir: str | Path, output_dir: str | Path, k: int = 3) -> dict:
+def run_all_baselines(
+    data_dir: str | Path,
+    output_dir: str | Path,
+    k: int = 3,
+    model_family: str | None = None,
+    model_id: str | None = None,
+) -> dict:
+    if k < 1:
+        raise ValueError(f"k must be >= 1, got {k}")
     d_path = Path(data_dir)
     o_path = Path(output_dir)
     o_path.mkdir(parents=True, exist_ok=True)
@@ -23,9 +31,9 @@ def run_all_baselines(data_dir: str | Path, output_dir: str | Path, k: int = 3) 
 
     factories = {
         "keyword_search": KeywordSearchBaseline,
-        "plain_retrieval": RetrievalBaseline,
-        "full_context": FullContextBaseline,
-        "structured_memory": StructuredMemoryBaseline,
+        "plain_retrieval": lambda: RetrievalBaseline(model_family=model_family, model_id=model_id),
+        "full_context": lambda: FullContextBaseline(model_family=model_family, model_id=model_id),
+        "structured_memory": lambda: StructuredMemoryBaseline(model_family=model_family, model_id=model_id),
     }
     summary: dict[str, dict] = {}
     for name, cls in factories.items():
@@ -50,9 +58,17 @@ def main() -> None:
     parser.add_argument("--data-dir", required=True)
     parser.add_argument("--output-dir", default="outputs/baselines")
     parser.add_argument("--k", type=int, default=3)
+    parser.add_argument("--model-family", default=None)
+    parser.add_argument("--model-id", default=None)
     args = parser.parse_args()
 
-    res = run_all_baselines(args.data_dir, args.output_dir, k=args.k)
+    res = run_all_baselines(
+        args.data_dir,
+        args.output_dir,
+        k=args.k,
+        model_family=args.model_family,
+        model_id=args.model_id,
+    )
     print(json.dumps(res, indent=2))
 
 

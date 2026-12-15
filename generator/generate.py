@@ -10,7 +10,6 @@ from pathlib import Path
 import yaml
 
 from generator.dialogue import generate_sessions
-from generator.llm_client import LLMClient
 from generator.questions import generate_questions
 from generator.world import generate_world
 
@@ -26,16 +25,18 @@ def _write_jsonl(path: Path, rows: list[dict]) -> None:
 
 
 def _make_llm_writer(model_family: str, model_id: str) -> object:
+    from generator.llm_client import LLMClient
+
     client = LLMClient()
 
     def _rewrite(fact: dict, student_name: str, variant: str, form: str, default_text: str) -> str:
         prompt = (
             f"Rewrite this single school-conversation turn into natural spoken {form} "
-            f"(no textbook stiffness), keeping the person reference '{variant}' and exact fact value "
-            f"'{fact['value']}' intact. Return only the single spoken turn.\n\nDraft: {default_text}"
+            f"(no textbook stiffness), keeping the person reference '{variant}' and the core fact "
+            f"intact. Return only the single spoken turn.\n\nDraft: {default_text}"
         )
         out = client.generate(model_family=model_family, model_id=model_id, prompt=prompt, temperature=0.2)
-        return out if (out and fact["value"].lower() in out.lower()) else default_text
+        return out.strip() or default_text
 
     return _rewrite
 

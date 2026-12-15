@@ -9,9 +9,9 @@ import zipfile
 from pathlib import Path
 
 
-def _git_commit_short() -> str:
+def _git_commit_short(root: Path) -> str:
     try:
-        out = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
+        out = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=root, text=True).strip()
         return out or "uncommitted"
     except Exception:
         return "unknown"
@@ -21,7 +21,7 @@ def create_handover_zip(root_dir: str | Path = ".", output_dir: str | Path = "ou
     root = Path(root_dir)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    commit = _git_commit_short()
+    commit = _git_commit_short(root)
     zip_path = out_dir / f"indicmembench_handover_{commit}.zip"
 
     include_dirs = [root / "data" / "dev", root / "data" / "test", root / "scoring"]

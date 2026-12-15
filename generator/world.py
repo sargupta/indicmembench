@@ -6,16 +6,16 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
-# Synthetic student pool: (full_name, home_language, variants)
+# Synthetic student pool: (full_name, home_language, gender, roman_first_variants, native_variant)
 _STUDENT_POOL = [
-    ("Ritika Das", "bn", ["Ritika", "Rithika", "রিতিকা", "Das-er meye"]),
-    ("Aarav Sharma", "hi", ["Aarav", "Arav", "आरव", "Sharma-ji ka beta"]),
-    ("Zoya Khan", "hi", ["Zoya", "Zoya B.", "ज़ोया", "Khan-ji ki beti"]),
-    ("Ananya Chatterjee", "bn", ["Ananya", "Anannya", "অনন্যা", "Chatterjee-r meye"]),
-    ("Kabir Verma", "hi", ["Kabir", "Kabeer", "कबीर", "Verma-ji ka beta"]),
-    ("Meera Nair", "en", ["Meera", "Mira", "मीरा", "Nair-ji ki beti"]),
-    ("Rohan Sen", "bn", ["Rohan", "Rohaan", "রোহন", "Sen-er chele"]),
-    ("Priya Patel", "hi", ["Priya", "Preeya", "प्रिया", "Patel-ji ki beti"]),
+    ("Ritika Das", "bn", "F", ["Ritika", "Rithika"], "রিতিকা"),
+    ("Aarav Sharma", "hi", "M", ["Aarav", "Arav"], "आरव"),
+    ("Zoya Khan", "hi", "F", ["Zoya", "Zoya B."], "ज़ोया"),
+    ("Ananya Chatterjee", "bn", "F", ["Ananya", "Anannya"], "অনন্যা"),
+    ("Kabir Verma", "hi", "M", ["Kabir", "Kabeer"], "कबीर"),
+    ("Meera Nair", "en", "F", ["Meera", "Mira"], "मीरा"),
+    ("Rohan Sen", "bn", "M", ["Rohan", "Rohaan"], "রোহন"),
+    ("Priya Patel", "hi", "F", ["Priya", "Preeya"], "प्रिया"),
 ]
 
 _DISTRACTOR_SURNAMES = [
@@ -79,18 +79,24 @@ def generate_world(world_index: int, base_seed: int, config: dict) -> WorldBundl
     rng = random.Random(seed)
     world_id = f"w{world_index:04d}"
 
-    base_name, home_lang, base_variants = _STUDENT_POOL[(world_index + base_seed) % len(_STUDENT_POOL)]
+    base_name, home_lang, gender, roman_firsts, native_first = _STUDENT_POOL[(world_index + base_seed) % len(_STUDENT_POOL)]
     first_name, _ = base_name.split(" ", 1)
     last_name = _DISTRACTOR_SURNAMES[(world_index + (base_seed * 7)) % len(_DISTRACTOR_SURNAMES)]
     mid_letter = chr(ord("A") + ((base_seed + world_index * 3) % 26))
     base_name = f"{first_name} {mid_letter}. {last_name}"
-    suffix_rel = f"{last_name}-er meye" if home_lang == "bn" else f"{last_name}-ji ki beti"
-    variants = [
-        f"{base_variants[0]} {mid_letter}.",
-        f"{base_variants[1]} {last_name}",
-        f"{base_variants[2]} ({last_name})",
+
+    if home_lang == "bn":
+        suffix_rel = f"{last_name}-er {'meye' if gender == 'F' else 'chele'}"
+    else:
+        suffix_rel = f"{last_name}-ji {'ki beti' if gender == 'F' else 'ka beta'}"
+
+    roman_variants = [
+        f"{roman_firsts[0]} {mid_letter}.",
+        f"{roman_firsts[1]} {last_name}",
         suffix_rel,
     ]
+    native_variants = [f"{native_first} ({last_name})"]
+    variants = roman_variants + native_variants
 
     student_id = f"s{world_index:04d}"
     distractor_surname = rng.choice([s for s in _DISTRACTOR_SURNAMES if s != last_name])
@@ -104,34 +110,47 @@ def generate_world(world_index: int, base_seed: int, config: dict) -> WorldBundl
     start_year = int(config["world"].get("academic_start_year", 2026))
     turns_18_date = f"{start_year + 1}-08-15"
 
+    t1_name = rng.choice(_TEACHER_NAMES)
+    t2_name = rng.choice([t for t in _TEACHER_NAMES if t != t1_name])
+    t3_name = rng.choice([t for t in _TEACHER_NAMES if t not in {t1_name, t2_name}])
+
     people = [
         {
             "id": "p00",
             "name": base_name,
             "role": "student",
+            "gender": gender,
             "language": home_lang,
             "variants": variants,
+            "roman_variants": roman_variants,
+            "native_variants": native_variants,
             "turns_18_on": turns_18_date,
         },
         {
             "id": "p01",
-            "name": rng.choice(_TEACHER_NAMES),
+            "name": t1_name,
             "role": "class_teacher",
             "year": 1,
             "language": y1_teacher_lang,
         },
         {
             "id": "p02",
-            "name": rng.choice([t for t in _TEACHER_NAMES if t != base_name]),
+            "name": t2_name,
             "role": "class_teacher",
             "year": 2,
             "language": y2_teacher_lang,
         },
         {
             "id": "p03",
-            "name": f"{rng.choice(_PARENT_PREFIXES)} {last_name}",
+            "name": f"Mrs. {last_name}",
             "role": "parent",
             "language": parent_lang,
+        },
+        {
+            "id": "p07",
+            "name": f"Mr. {last_name}",
+            "role": "parent",
+            "language": "en" if parent_lang != "en" else "hi_latn",
         },
         {
             "id": "p04",
@@ -148,7 +167,7 @@ def generate_world(world_index: int, base_seed: int, config: dict) -> WorldBundl
         },
         {
             "id": "p06",
-            "name": rng.choice(_TEACHER_NAMES),
+            "name": t3_name,
             "role": "subject_teacher",
             "language": lang_forms[(world_index + 1) % len(lang_forms)],
         },

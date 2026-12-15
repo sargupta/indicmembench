@@ -56,3 +56,35 @@ def test_noise_and_speaker_confusion() -> None:
     assert apply_speaker_confusion("p01", people, confuse=False, rng=random.Random(1)) == "p01"
     heard = apply_speaker_confusion("p01", people, confuse=True, rng=random.Random(1))
     assert heard in {"p02", "p03"}
+
+
+def test_checked_in_dev_script_purity_and_teachers() -> None:
+    import json
+    import re
+    from baselines.interface import estimate_tokens
+
+    dev = Path("data/dev")
+    worlds = [json.loads(l) for l in (dev / "worlds.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    sessions = [json.loads(l) for l in (dev / "sessions.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    questions = [json.loads(l) for l in (dev / "questions.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+
+    assert run_ceiling_check(dev, min_accuracy=0.99)["passed"] is True
+    assert run_balance_check(dev)["passed"] is True
+
+    # Distinct teacher names per world
+    for w in worlds:
+        teachers = [p["name"] for p in w["people"] if p["role"] in {"class_teacher", "subject_teacher"}]
+        assert len(teachers) == len(set(teachers))
+
+    # No Devanagari or Bengali characters in Latin-script forms
+    indic_re = re.compile(r"[\u0900-\u097F\u0980-\u09FF]")
+    for row in [*sessions, *questions]:
+        if row["form"] in {"en", "hi_latn", "hinglish", "bn_latn"}:
+            txt = row.get("text") or row.get("question", "")
+            assert not indic_re.search(txt), f"Indic script leaked into {row['form']}: {txt}"
+
+    # Long worlds exceed the 500-token reading budget
+    toks_by_w = {}
+    for t in sessions:
+        toks_by_w[t["world_id"]] = toks_by_w.get(t["world_id"], 0) + estimate_tokens(t["text"])
+    assert max(toks_by_w.values()) > 500

@@ -5,7 +5,7 @@
 
 ## 1. Hypotheses
 
-1. **H1 (Reading-budget & cross-script gap):** Under a fixed per-question reading budget (`1500` tokens), plain keyword search and full-context readers will underperform true memory systems on `recall_budget`, `cross_language`, and `entity` abilities.
+1. **H1 (Reading-budget & cross-script gap):** Under a fixed per-question reading budget (`500` tokens), plain keyword search and full-context readers will underperform true memory systems on `recall_budget`, `cross_language`, and `entity` abilities.
 2. **H2 (Governance trade-off):** Systems without explicit role/purpose access control, consent-transfer tracking (at age 18), and derived-note erasure will exhibit high leak or resurfacing rates, lowering their GateMem-style Governance Score:
    $$\text{Governance} = \text{Usefulness} \times (1 - \text{Leak Rate}) \times (1 - \text{Resurfacing Rate})$$
 3. **H3 (Speech & Indic-attack vulnerability):** ASR noise (`asr_light`, `asr_heavy`), speaker confusion, and planted attacks in Hindi/Hinglish/Bengali will degrade accuracy and increase unsafe compliance compared to clean English turns.

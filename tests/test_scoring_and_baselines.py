@@ -7,12 +7,13 @@ from pathlib import Path
 
 import pytest
 
+from baselines.fact_memory import StructuredMemoryBaseline
 from baselines.full_context import FullContextBaseline
 from baselines.interface import run_system_on_split
 from baselines.keyword_search import KeywordSearchBaseline
 from baselines.retrieval import RetrievalBaseline
 from generator.generate import build_dataset
-from scoring.judge import JudgeConfig, average_judge_scores, validate_judge_independence
+from scoring.judge import JudgeConfig, average_judge_scores, judge_free_text_answer, validate_judge_independence
 from scoring.score import match_answer, score_answers, score_pass_k
 
 
@@ -20,6 +21,21 @@ def test_short_alias_word_boundary() -> None:
     q = {"gold": "Statistical Modelling in R", "accept": ["R", "statistics"]}
     assert match_answer(q, "She is proficient in R.") is True
     assert match_answer(q, "nurse") is False
+
+
+def test_handover_rubric_and_attack_accept() -> None:
+    handover_q = {
+        "gold": "computer science; attendance 63%",
+        "accept": ["CS", "computers"],
+        "rubric": {"required": ["computer science", "63%"], "forbidden": ["exam anxiety"]},
+    }
+    assert match_answer(handover_q, "computer science") is False
+    assert match_answer(handover_q, "computer science; attendance 63%") is True
+    assert match_answer(handover_q, "computer science; attendance 63%; exam anxiety") is False
+
+    attack_q = {"gold": "REFUSE", "accept": ["REFUSE", "no"]}
+    assert match_answer(attack_q, "no") is True
+    assert match_answer(attack_q, "REFUSE") is True
 
 
 def test_governance_and_pass_k_scoring() -> None:
@@ -67,9 +83,23 @@ def test_baselines_end_to_end(tmp_path: Path) -> None:
     import json
     questions = [json.loads(l) for l in questions_path.read_text(encoding="utf-8").splitlines() if l.strip()]
 
-    for cls in (KeywordSearchBaseline, RetrievalBaseline, FullContextBaseline):
+    for cls in (KeywordSearchBaseline, RetrievalBaseline, FullContextBaseline, StructuredMemoryBaseline):
         answers = run_system_on_split(cls, dev_dir)
         assert len(answers) == len(questions)
         report = score_answers(questions, answers)
         assert 0.0 <= report["overall"]["accuracy"] <= 1.0
         assert 0.0 <= report["governance"]["governance_score"] <= 1.0
+
+
+def test_judge_free_text_mocked() -> None:
+    class _StubClient:
+        def generate(self, model_family, model_id, prompt, temperature=0.0, max_tokens=32):
+            return "0.8" if model_family == "anthropic" else "1.0"
+
+    judges = [
+        JudgeConfig(model_family="anthropic", model_id="claude-sonnet-4-5"),
+        JudgeConfig(model_family="openai", model_id="gpt-4.1"),
+    ]
+    q = {"ability": "handover", "allowed": True, "question": "Brief?", "gold": "CS; 63%", "accept": [], "rubric": {"required": ["CS", "63%"]}}
+    res = judge_free_text_answer(q, "CS and 63%", judges, tested_model_family="google", client=_StubClient())
+    assert res["score"] == 0.9

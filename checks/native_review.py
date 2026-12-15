@@ -104,7 +104,8 @@ def cohens_kappa(labels_a: list[int], labels_b: list[int]) -> float:
 
 def compute_review_summary(csv_path: str | Path, judge_jsonl: str | Path | None = None) -> dict:
     """Summarize completed native-speaker CSVs and optional human-vs-AI-judge agreement."""
-    rows = list(csv.DictReader(Path(csv_path).open("r", encoding="utf-8", newline="")))
+    with Path(csv_path).open("r", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
     nat = [int(r["naturalness_ok"]) for r in rows if r.get("naturalness_ok", "").strip() in {"0", "1"}]
     gold = [int(r["gold_correct"]) for r in rows if r.get("gold_correct", "").strip() in {"0", "1"}]
 
