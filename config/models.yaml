@@ -1,0 +1,36 @@
+# IndicMemBench model separation registry
+# Rule: Writer models MUST come from different model families than tested models and judge models.
+# Canary: indicmembench:canary:9f3a8c2e-7b41-4d09-a61e-20261215
+
+writers:
+  dev:
+    mode: "template_plus_llm"
+    model_family: "anthropic"
+    model_id: "claude-sonnet-4-5"
+    seed_offset: 0
+  test:
+    mode: "template_plus_llm"
+    model_family: "google"
+    model_id: "gemini-2.5-pro"
+    seed_offset: 100000
+
+judges:
+  # Two judges from model families other than the systems tested, averaged.
+  - model_family: "anthropic"
+    model_id: "claude-sonnet-4-5"
+  - model_family: "openai"
+    model_id: "gpt-4.1"
+
+tested_systems:
+  baselines:
+    - name: "keyword_search"
+      type: "shortcut"
+    - name: "plain_retrieval"
+      type: "retrieval"
+    - name: "full_context"
+      type: "reader"
+  external:
+    # Add tested memory systems here; keep model families disjoint from writers.
+    - name: "SargSmriti"
+      type: "memory_system"
+      adapter: "private"

@@ -1,0 +1,24 @@
+# Hidden test set & pilot scratch (never commit test plain text)
+data/test/*.jsonl
+data/test/*.json
+data/test/*.zip
+!data/test/.gitkeep
+data/pilot/
+
+# Prompt / LLM cache & local outputs
+.cache/
+outputs/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*

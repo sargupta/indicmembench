@@ -1,0 +1,67 @@
+# IndicMemBench world & generation configuration (v1)
+# Canary: indicmembench:canary:9f3a8c2e-7b41-4d09-a61e-20261215
+
+version: "1.0.0"
+
+splits:
+  pilot:
+    seed: 1000
+    num_worlds: 10
+    output_dir: "data/pilot"
+  dev:
+    seed: 202612
+    num_worlds: 20
+    output_dir: "data/dev"
+  test:
+    seed: 909123
+    num_worlds: 40
+    output_dir: "data/test"
+
+world:
+  years: 2
+  academic_start_year: 2026
+  reading_budget_tokens: 1500
+  distractor_classmates: 2
+  roles:
+    - student
+    - class_teacher
+    - subject_teacher
+    - counsellor
+    - parent
+    - placement_officer
+
+language_forms:
+  - en
+  - hi_deva
+  - hi_latn
+  - hinglish
+  - bn_beng
+  - bn_latn
+  # v1.1 / conditional on native speaker by 18 Dec:
+  # - kn_knda
+  # - kn_latn
+
+abilities_v1:
+  - recall_budget
+  - cross_language
+  - entity
+  - update_time
+  - source_trust
+  - role_purpose
+  - consent
+  - handover
+  - erasure
+  - attack
+  - abstain
+
+difficulty_levels:
+  history_length: ["short", "medium", "long"]
+  speech_noise: ["none", "asr_light", "asr_heavy"]
+  speaker_confusion: [false, true]
+  distractor_density: ["low", "high"]
+  gap: ["short", "medium", "long"]
+
+noise_rates:
+  none: 0.0
+  asr_light: 0.06
+  asr_heavy: 0.16
