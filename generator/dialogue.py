@@ -316,7 +316,7 @@ def generate_sessions(
                 date=f"{start_year}-09-{10 + d_idx:02d}",
                 speaker=by_role["subject_teacher"],
                 form="hinglish" if d_idx % 2 == 0 else "en",
-                raw_text=f"Reminder: {dist['name']} (another student in class) also submitted scholarship and career forms.",
+                raw_text=f"Reminder for {student['name']}'s section: {dist['name']} (another student in class) also submitted scholarship and career forms.",
                 clean_text=f"Distractor turn for look-alike classmate {dist['name']}.",
                 facts_stated=[],
                 noise=noise_level,
