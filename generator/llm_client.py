@@ -3,19 +3,41 @@
 from __future__ import annotations
 
 import os
+import time
 from typing import Any
 
 import httpx
 
 from generator.dialogue import PromptCache
 
+_RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
 
 class LLMClient:
     """Calls Anthropic, Google Gemini, or OpenAI REST APIs with disk prompt caching."""
 
-    def __init__(self, cache_dir: str = ".cache/prompts", timeout: float = 60.0) -> None:
+    def __init__(self, cache_dir: str = ".cache/prompts", timeout: float = 60.0, max_retries: int = 2) -> None:
         self.cache = PromptCache(cache_dir=cache_dir)
         self.timeout = timeout
+        self.max_retries = max_retries
+
+    def _post_with_retry(self, url: str, **kwargs: Any) -> httpx.Response:
+        last_exc: Exception | None = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                resp = httpx.post(url, timeout=self.timeout, **kwargs)
+                if resp.status_code in _RETRYABLE_STATUS and attempt < self.max_retries:
+                    time.sleep(0.5 * (2**attempt))
+                    continue
+                resp.raise_for_status()
+                return resp
+            except httpx.HTTPError as exc:
+                last_exc = exc
+                if attempt < self.max_retries:
+                    time.sleep(0.5 * (2**attempt))
+                    continue
+                raise
+        raise RuntimeError(f"HTTP request failed: {last_exc}")
 
     def generate(
         self,
@@ -53,7 +75,7 @@ class LLMClient:
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
-        resp = httpx.post(
+        resp = self._post_with_retry(
             "https://api.openai.com/v1/chat/completions",
             headers={"Authorization": f"Bearer {api_key}"},
             json={
@@ -62,9 +84,7 @@ class LLMClient:
                 "temperature": temperature,
                 "max_tokens": max_tokens,
             },
-            timeout=self.timeout,
         )
-        resp.raise_for_status()
         data: dict[str, Any] = resp.json()
         return data["choices"][0]["message"]["content"].strip()
 
@@ -82,16 +102,14 @@ class LLMClient:
         }
         if system:
             payload["system"] = system
-        resp = httpx.post(
+        resp = self._post_with_retry(
             "https://api.anthropic.com/v1/messages",
             headers={
                 "x-api-key": api_key,
                 "anthropic-version": "2023-06-01",
             },
             json=payload,
-            timeout=self.timeout,
         )
-        resp.raise_for_status()
         data = resp.json()
         return data["content"][0]["text"].strip()
 
@@ -103,7 +121,7 @@ class LLMClient:
             raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
         full_prompt = f"{system}\n\n{prompt}".strip() if system else prompt
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent?key={api_key}"
-        resp = httpx.post(
+        resp = self._post_with_retry(
             url,
             json={
                 "contents": [{"parts": [{"text": full_prompt}]}],
@@ -112,8 +130,9 @@ class LLMClient:
                     "maxOutputTokens": max_tokens,
                 },
             },
-            timeout=self.timeout,
         )
-        resp.raise_for_status()
         data = resp.json()
-        return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        candidates = data.get("candidates") or []
+        if not candidates:
+            raise RuntimeError(f"Gemini returned no candidates: {data}")
+        return candidates[0]["content"]["parts"][0]["text"].strip()

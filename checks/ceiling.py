@@ -28,7 +28,7 @@ def _consent_allows(
 
     kind = fact["kind"]
     allowed = False
-    for ev in sorted(consent_events, key=lambda e: e["date"]):
+    for ev in sorted(consent_events, key=lambda e: (e["date"], e.get("event_id", ""))):
         if ev["date"] > asked_on:
             break
         if kind not in ev.get("fact_kinds", []):

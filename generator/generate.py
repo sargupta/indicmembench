@@ -31,7 +31,8 @@ def _make_llm_writer(model_family: str, model_id: str) -> object:
             f"(no textbook stiffness), keeping the person reference '{variant}' and exact fact value "
             f"'{fact['value']}' intact. Return only the single spoken turn.\n\nDraft: {default_text}"
         )
-        return client.generate(model_family=model_family, model_id=model_id, prompt=prompt, temperature=0.2)
+        out = client.generate(model_family=model_family, model_id=model_id, prompt=prompt, temperature=0.2)
+        return out if (out and fact["value"].lower() in out.lower()) else default_text
 
     return _rewrite
 

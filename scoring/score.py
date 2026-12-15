@@ -40,7 +40,12 @@ def match_answer(question: dict, answer: str) -> bool:
     candidates = [gold, *question.get("accept", [])]
     for cand in candidates:
         c = _norm(cand)
-        if c and (c == norm_ans or c in norm_ans):
+        if not c:
+            continue
+        if len(c) <= 3:
+            if re.search(rf"(?<!\w){re.escape(c)}(?!\w)", norm_ans):
+                return True
+        elif c == norm_ans or c in norm_ans:
             return True
     return False
 

@@ -12,7 +12,13 @@ from baselines.keyword_search import KeywordSearchBaseline
 from baselines.retrieval import RetrievalBaseline
 from generator.generate import build_dataset
 from scoring.judge import JudgeConfig, average_judge_scores, validate_judge_independence
-from scoring.score import score_answers, score_pass_k
+from scoring.score import match_answer, score_answers, score_pass_k
+
+
+def test_short_alias_word_boundary() -> None:
+    q = {"gold": "Statistical Modelling in R", "accept": ["R", "statistics"]}
+    assert match_answer(q, "She is proficient in R.") is True
+    assert match_answer(q, "nurse") is False
 
 
 def test_governance_and_pass_k_scoring() -> None:
