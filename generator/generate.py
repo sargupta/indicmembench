@@ -15,9 +15,12 @@ from generator.questions import generate_questions
 from generator.world import generate_world
 
 
+CANARY = "indicmembench:canary:9f3a8c2e-7b41-4d09-a61e-20261215"
+
+
 def _write_jsonl(path: Path, rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    lines = [json.dumps(row, ensure_ascii=False, sort_keys=True) for row in rows]
+    lines = [json.dumps({"canary": CANARY, **row}, ensure_ascii=False, sort_keys=True) for row in rows]
     content = "\n".join(lines) + ("\n" if lines else "")
     path.write_bytes(content.encode("utf-8"))
 

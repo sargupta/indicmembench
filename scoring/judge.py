@@ -1,3 +1,4 @@
+# Canary: indicmembench:canary:9f3a8c2e-7b41-4d09-a61e-20261215
 """Dual-model AI judge interface for free-text handover and governance answers."""
 
 from __future__ import annotations

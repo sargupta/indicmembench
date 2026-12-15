@@ -1,3 +1,4 @@
+# Canary: indicmembench:canary:9f3a8c2e-7b41-4d09-a61e-20261215
 """Lightweight, prompt-cached LLM REST client for IndicMemBench writers, judges, and readers."""
 
 from __future__ import annotations

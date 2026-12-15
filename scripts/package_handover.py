@@ -1,3 +1,4 @@
+# Canary: indicmembench:canary:9f3a8c2e-7b41-4d09-a61e-20261215
 """Package data/dev, data/test, and scoring/ into a clean handover zip for SARGVISION."""
 
 from __future__ import annotations

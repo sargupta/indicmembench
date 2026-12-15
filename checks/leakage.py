@@ -1,12 +1,19 @@
-"""Leakage gate: ensure zero overlap between test and dev/configs and model-family separation."""
+"""Leakage gate: ensure zero overlap between test and dev/configs and model-family separation.
+Canary: indicmembench:canary:9f3a8c2e-7b41-4d09-a61e-20261215
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import yaml
+
+
+def _norm_near(text: str) -> str:
+    return re.sub(r"[^\w]+", " ", text.lower()).strip()
 
 
 def _load_texts(directory: Path) -> set[str]:
@@ -21,7 +28,18 @@ def _load_texts(directory: Path) -> set[str]:
             row = json.loads(line)
             for key in ("text", "question"):
                 if key in row and row[key]:
-                    texts.add(row[key].strip().lower())
+                    texts.add(_norm_near(row[key]))
+    return texts
+
+
+def _load_config_and_prompt_texts(config_dir: Path = Path("config")) -> set[str]:
+    texts: set[str] = set()
+    if config_dir.exists():
+        for p in config_dir.glob("*.yaml"):
+            for line in p.read_text(encoding="utf-8").splitlines():
+                norm = _norm_near(line)
+                if len(norm) > 15:
+                    texts.add(norm)
     return texts
 
 
@@ -30,10 +48,11 @@ def run_leakage_check(
     test_dir: str | Path = "data/test",
     models_config: str | Path = "config/models.yaml",
 ) -> dict:
-    """Check dev/test text overlap and writer/judge/tested model-family separation."""
+    """Check dev/test/config near-copy text overlap and writer/judge/tested model-family separation."""
     dev_texts = _load_texts(Path(dev_dir))
+    cfg_texts = _load_config_and_prompt_texts(Path(models_config).parent)
     test_texts = _load_texts(Path(test_dir))
-    overlap = sorted(dev_texts.intersection(test_texts))
+    overlap = sorted(test_texts.intersection(dev_texts | cfg_texts))
 
     cfg = yaml.safe_load(Path(models_config).read_text(encoding="utf-8"))
     test_writer_family = cfg["writers"]["test"]["model_family"]
