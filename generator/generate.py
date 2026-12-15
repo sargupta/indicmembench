@@ -88,6 +88,7 @@ def build_dataset(
             history_length=levels["history_length"],
             noise_level=levels["speech_noise"],
             speaker_confusion=levels["speaker_confusion"],
+            distractor_density=levels["distractor_density"],
             writer_fn=writer_fn,
         )
         qs = generate_questions(

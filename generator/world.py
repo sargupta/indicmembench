@@ -157,6 +157,12 @@ def generate_world(world_index: int, base_seed: int, config: dict) -> WorldBundl
             "role": "distractor_student",
             "language": home_lang,
         },
+        {
+            "id": "d02",
+            "name": f"{first_name} {rng.choice([s for s in _DISTRACTOR_SURNAMES if s not in {last_name, distractor_surname}])}",
+            "role": "distractor_student",
+            "language": home_lang,
+        },
     ]
 
     scholarship = _SCHOLARSHIPS[(world_index + rng.randint(0, 3)) % len(_SCHOLARSHIPS)]

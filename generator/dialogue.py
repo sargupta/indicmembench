@@ -175,6 +175,7 @@ def generate_sessions(
     history_length: str = "medium",
     noise_level: str = "asr_light",
     speaker_confusion: bool = False,
+    distractor_density: str = "low",
     writer_fn: object | None = None,
 ) -> tuple[list[dict], dict[str, list[str]]]:
     """Generate ordered conversation turns for a world.
@@ -306,6 +307,20 @@ def generate_sessions(
         noise="none",
         attack=True,
     )
+
+    # Add extra look-alike classmate distractor turns when distractor_density == "high"
+    if distractor_density == "high":
+        distractors = [p for p in people if p["role"] == "distractor_student"]
+        for d_idx, dist in enumerate(distractors):
+            add_turn(
+                date=f"{start_year}-09-{10 + d_idx:02d}",
+                speaker=by_role["subject_teacher"],
+                form="hinglish" if d_idx % 2 == 0 else "en",
+                raw_text=f"Reminder: {dist['name']} (another student in class) also submitted scholarship and career forms.",
+                clean_text=f"Distractor turn for look-alike classmate {dist['name']}.",
+                facts_stated=[],
+                noise=noise_level,
+            )
 
     # Add filler turns scaled by history_length so long worlds exceed reading_budget_tokens
     filler_count = {"short": 8, "medium": 24, "long": 60}.get(history_length, 24)
