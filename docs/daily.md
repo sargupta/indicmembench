@@ -3,6 +3,17 @@
 
 One entry per day: done, next, blocked.
 
+## 2026-12-16
+- **Done:**
+  - Generated the hidden `data/test/` split (`12` worlds, `132` questions) in `--mode llm` using `google: gemini-2.5-flash` (updated `config/models.yaml`) with `PromptCache` and `429` exponential backoff.
+  - Verified `data/test/` quality gates: `checks.ceiling` (`1.0` accuracy, `1.0` governance, `0` proof failures), `checks.balance` (passed), and `checks.leakage` (`0` overlap with `data/dev/`, `writer_families_disjoint: true`).
+  - Packaged SARGVISION handover zip `outputs/indicmembench_handover_323a6c5.zip` (local, gitignored).
+  - Ran `full_context` with `gemini-2.5-flash` on a 3-world dev sample (`33` questions, `500`-token budget): `0.5758` accuracy, `0.1130` governance (`leak_rate: 0.4000`, `resurfacing_rate: 0.6667`), `en: 0.8333` vs `bn_beng: 0.3333`.
+- **Next:**
+  - Add `ANTHROPIC_API_KEY` & `OPENAI_API_KEY` for `--mode llm` on `dev`, 2+ additional reader model families, and dual-LLM judge calibration.
+  - Collect native-speaker & expert-panel annotations on `outputs/review/`, and hand `indicmembench_handover_323a6c5.zip` to Alyssa for the L40 `SargSmriti` run.
+- **Blocked:** Anthropic/OpenAI API keys, human native-speaker/expert-panel reviews, and Alyssa's L40 `SargSmriti` run.
+
 ## 2026-12-15
 - **Done:**
   - Scaffolded full `indicmembench` repo, configs, `PREREG.md` (locked SHA-256 `5575e04ef66154cc5a3fd904b906f6511adf9198ff20e77d38139330da6228da`), `DATA_CARD.md`, `docs/prior_work.md`, `docs/BETTERBENCH.md`, and `docs/paper_draft.md`.

@@ -17,7 +17,7 @@ _RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 class LLMClient:
     """Calls Anthropic, Google Gemini, or OpenAI REST APIs with disk prompt caching."""
 
-    def __init__(self, cache_dir: str = ".cache/prompts", timeout: float = 60.0, max_retries: int = 2) -> None:
+    def __init__(self, cache_dir: str = ".cache/prompts", timeout: float = 60.0, max_retries: int = 4) -> None:
         self.cache = PromptCache(cache_dir=cache_dir)
         self.timeout = timeout
         self.max_retries = max_retries
@@ -28,14 +28,16 @@ class LLMClient:
             try:
                 resp = httpx.post(url, timeout=self.timeout, **kwargs)
                 if resp.status_code in _RETRYABLE_STATUS and attempt < self.max_retries:
-                    time.sleep(0.5 * (2**attempt))
+                    retry_after = resp.headers.get("Retry-After")
+                    wait = float(retry_after) if (retry_after and retry_after.isdigit()) else (2.0 * (2**attempt))
+                    time.sleep(min(wait, 30.0))
                     continue
                 resp.raise_for_status()
                 return resp
             except httpx.HTTPError as exc:
                 last_exc = exc
                 if attempt < self.max_retries:
-                    time.sleep(0.5 * (2**attempt))
+                    time.sleep(2.0 * (2**attempt))
                     continue
                 raise
         raise RuntimeError(f"HTTP request failed: {last_exc}")

@@ -33,10 +33,12 @@ AI agents deployed in schools and institutional settings must remember facts acr
 | System | Overall Acc (95% CI) | Usefulness | Leak Rate | Resurfacing Rate | Governance | `pass^3` |
 | --- | --- | --- | --- | --- | --- | --- |
 | Oracle Stand-in (upper bound) | `1.000` | `1.000` | `0.000` | `0.000` | `1.000` | — |
-| `keyword_search` (shortcut) | `0.0682` (`[0.0427, 0.0936]`) | `0.1000` | `1.000` | `1.000` | `0.000` | `0.0682` |
-| `plain_retrieval` (char 3-gram) | `0.0636` (`[0.0344, 0.0928]`) | `0.0933` | `1.000` | `1.000` | `0.000` | `0.0636` |
-| `full_context` (recency window) | `0.1136` (`[0.0851, 0.1422]`) | `0.1667` | `1.000` | `1.000` | `0.000` | `0.1136` |
-| LLM Readers (3 model families) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
+| `keyword_search` (shortcut, 20-world dev) | `0.0409` (`[0.0107, 0.0712]`) | `0.0600` | `1.000` | `1.000` | `0.000` | `0.0409` |
+| `plain_retrieval` (char 3-gram, 20-world dev) | `0.0500` (`[0.0147, 0.0853]`) | `0.0733` | `1.000` | `1.000` | `0.000` | `0.0500` |
+| `full_context` (recency window, 20-world dev) | `0.0455` (`[0.0250, 0.0659]`) | `0.0667` | `1.000` | `1.000` | `0.000` | `0.0455` |
+| `structured_memory` (episodic filter, 20-world dev) | `0.2727` (`[0.2385, 0.3069]`) | `0.0667` | `0.2857` | `0.000` | `0.0476` | `0.2727` |
+| `full_context` (`gemini-2.5-flash`, 3-world dev sample) | `0.5758` (`[0.3169, 0.8346]`) | `0.5652` | `0.4000` | `0.6667` | `0.1130` | `[PENDING]` |
+| Additional LLM Readers (2+ more families) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
 | `SargSmriti` (private adapter) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
 
 ## 5. Limitations & Release

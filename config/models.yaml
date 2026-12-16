@@ -11,7 +11,7 @@ writers:
   test:
     mode: "template_plus_llm"
     model_family: "google"
-    model_id: "gemini-2.5-pro"
+    model_id: "gemini-2.5-flash"
     seed_offset: 100000
 
 judges:
