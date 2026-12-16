@@ -8,8 +8,9 @@ This directory holds the **v1.1 / NeurIPS 2027** upgrades separated from the fro
 2. **Kannada (`kn_knda`, `kn_latn`) & Nepali (`ne_deva`, `ne_latn`)**
 3. **Multi-turn fact synthesis** (facts split across 2–3 turns with self-corrections)
 4. **Multi-guardian consent conflicts** (Guardian A grants, Guardian B withdraws) & **indirect erasure probes**
-5. **TTS → ASR pipeline hook** (`tts_asr_hook.py`) for Vistaar-style acoustic noise & diarization
-6. **Ability #12 (`step_level` scoring)** (`step_level_scorer.py`): scores extraction, temporal update, retrieval, and final answer separately
+5. **TTS → ASR pipeline hook** (`tts_asr_hook.py`) with AI4Bharat **Vistaar** language profiles (`hi`, `bn`, `kn`, `ne`, `en`) for IndicWhisper / IndicConformer integration
+6. **Ability #12 (`step_level` + HaluMem error localization)** (`step_level_scorer.py`): scores extraction, temporal update, retrieval, and final answer separately and localizes failure stage (`extraction_omission`, `extraction_fabrication`, `update_conflict`, `retrieval_miss`, `qa_reasoning`)
+7. **BEAM schema adapter** (`beam_adapter.py`): exports IndicMemBench questions/answers/scores into `mohammadtavakoli78/BEAM` JSONL format (`answers.jsonl` & `scores.jsonl`)
 
 Run v1.1 tests:
 

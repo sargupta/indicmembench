@@ -8,9 +8,10 @@ from pathlib import Path
 
 import yaml
 
+from v1_1.beam_adapter import to_beam_answers_row, to_beam_score_row
 from v1_1.multi_turn_world import generate_4yr_world, split_fact_across_turns
 from v1_1.step_level_scorer import score_step_level
-from v1_1.tts_asr_hook import simulate_tts_asr_turn
+from v1_1.tts_asr_hook import VISTAAR_PROFILES, simulate_tts_asr_turn
 
 
 def test_v1_1_config_and_4yr_world() -> None:
@@ -58,4 +59,20 @@ def test_step_level_scorer() -> None:
     }
     res = score_step_level(trace, fact, q)
     assert res["step_score"] == 1.0
+    assert res["halumem_failure_stage"] == "none"
     assert all(res[k] for k in ("extraction", "update", "retrieval", "answer"))
+
+    bad_trace = {"extracted_facts": [], "updated_value": "", "retrieved_turn_ids": [], "answer": ""}
+    bad_res = score_step_level(bad_trace, fact, q)
+    assert bad_res["halumem_failure_stage"] == "extraction_omission"
+
+
+def test_beam_adapter_and_vistaar_profiles() -> None:
+    q = {"q_id": "w0-q001", "world_id": "w0", "ability": "update_time", "question": "Goal?", "gold": "CS"}
+    ans = {"q_id": "w0-q001", "answer": "CS", "tokens_read": 120, "tokens_written": 400}
+    b_ans = to_beam_answers_row(q, ans, 0)
+    b_scr = to_beam_score_row(q, 1.0, 0)
+    assert b_ans["question_type"] == "knowledge_update"
+    assert b_ans["prompt_tokens"] == 120
+    assert b_scr["score"] == 1.0
+    assert {"hi", "bn", "kn", "ne", "en"}.issubset(VISTAAR_PROFILES.keys())

@@ -8,6 +8,15 @@ from typing import Callable
 
 from generator.noise import apply_asr_noise
 
+# Language-specific noise rates calibrated for Vistaar domains (Kathbath, FLEURS, IndicTTS, MUCS)
+VISTAAR_PROFILES: dict[str, dict[str, float]] = {
+    "hi": {"asr_light": 0.06, "asr_heavy": 0.15},
+    "bn": {"asr_light": 0.07, "asr_heavy": 0.17},
+    "kn": {"asr_light": 0.08, "asr_heavy": 0.18},
+    "ne": {"asr_light": 0.08, "asr_heavy": 0.19},
+    "en": {"asr_light": 0.05, "asr_heavy": 0.12},
+}
+
 
 def simulate_tts_asr_turn(
     text: str,
