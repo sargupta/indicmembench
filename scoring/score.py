@@ -54,7 +54,7 @@ def match_answer(question: dict, answer: str) -> bool:
     norm_ans = _norm(answer)
     rubric = question.get("rubric") or {}
     for forbidden in rubric.get("forbidden", []):
-        if _norm(forbidden) in norm_ans:
+        if _match_term(forbidden, norm_ans):
             return False
 
     gold = question["gold"]

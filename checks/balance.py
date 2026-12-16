@@ -37,20 +37,22 @@ def run_balance_check(data_dir: str | Path, config_path: str | Path = "config/wo
         cfg = yaml.safe_load(cfg_p.read_text(encoding="utf-8"))
         abilities = list(cfg.get("abilities_v1", []))
         forms = list(cfg.get("language_forms", []))
+        roles = list(cfg.get("world", {}).get("roles", []))
     else:
         abilities = sorted({q["ability"] for q in questions})
         forms = sorted({q["form"] for q in questions})
+        roles = sorted({q["asker_role"] for q in questions})
 
     ability_res = _check_dimension(Counter(q["ability"] for q in questions), abilities, total)
     form_res = _check_dimension(Counter(q["form"] for q in questions), forms, total)
-    role_counts = dict(Counter(q["asker_role"] for q in questions))
+    role_res = _check_dimension(Counter(q["asker_role"] for q in questions), roles, total)
 
     return {
-        "passed": ability_res["passed"] and form_res["passed"],
+        "passed": ability_res["passed"] and form_res["passed"] and role_res["passed"],
         "total_questions": total,
         "abilities": ability_res,
         "language_forms": form_res,
-        "roles": role_counts,
+        "roles": role_res,
     }
 
 

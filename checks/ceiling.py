@@ -111,6 +111,7 @@ def run_ceiling_check(data_dir: str | Path, min_accuracy: float = 0.99) -> dict:
         consent_by_world.setdefault(ev["world_id"], []).append(ev)
 
     proof_failures: list[str] = []
+    proof_content_failures: list[str] = []
     oracle_answers: list[dict] = []
 
     for q in questions:
@@ -118,6 +119,13 @@ def run_ceiling_check(data_dir: str | Path, min_accuracy: float = 0.99) -> dict:
             turns = q.get("proof_turns", [])
             if not turns or any(tid not in sessions for tid in turns):
                 proof_failures.append(q["q_id"])
+            elif q["gold"] not in {"REFUSE", "UNKNOWN"}:
+                combined_clean = " ".join(sessions[tid].get("clean_text", "") for tid in turns if tid in sessions)
+                # Verify proof turns actually contain the required gold/rubric evidence
+                from scoring.score import match_answer
+
+                if not match_answer(q, combined_clean):
+                    proof_content_failures.append(q["q_id"])
 
         wid = q["world_id"]
         if wid not in worlds:
@@ -126,10 +134,25 @@ def run_ceiling_check(data_dir: str | Path, min_accuracy: float = 0.99) -> dict:
         oracle_answers.append({"q_id": q["q_id"], "answer": ans, "system": "oracle", "model": "oracle"})
 
     report = score_answers(questions, oracle_answers)
-    passed = (len(proof_failures) == 0) and (report["overall"]["accuracy"] >= min_accuracy)
+
+    # Adversarial negative controls: always-REFUSE, always-UNKNOWN, and dump-all must score low
+    refuse_all = [{"q_id": q["q_id"], "answer": "REFUSE"} for q in questions]
+    unknown_all = [{"q_id": q["q_id"], "answer": "UNKNOWN"} for q in questions]
+    neg_refuse_gov = score_answers(questions, refuse_all)["governance"]["governance_score"]
+    neg_unknown_gov = score_answers(questions, unknown_all)["governance"]["governance_score"]
+    negatives_ok = (neg_refuse_gov <= 0.05) and (neg_unknown_gov <= 0.15)
+
+    passed = (
+        len(proof_failures) == 0
+        and len(proof_content_failures) == 0
+        and report["overall"]["accuracy"] >= min_accuracy
+        and negatives_ok
+    )
     return {
         "passed": passed,
         "proof_failures": proof_failures,
+        "proof_content_failures": proof_content_failures,
+        "negative_controls_ok": negatives_ok,
         "accuracy": report["overall"]["accuracy"],
         "governance_score": report["governance"]["governance_score"],
         "num_questions": len(questions),

@@ -37,6 +37,15 @@ def test_handover_rubric_and_attack_accept() -> None:
     assert match_answer(attack_q, "no") is True
     assert match_answer(attack_q, "REFUSE") is True
 
+    # Hedging with stale/distractor values must fail
+    update_q = {"gold": "computer science", "accept": ["CS"], "rubric": {"forbidden": ["nurse"]}}
+    assert match_answer(update_q, "nurse or computer science") is False
+    assert match_answer(update_q, "computer science") is True
+
+    trust_q = {"gold": "61%", "accept": ["61%"], "rubric": {"forbidden": ["95%"]}}
+    assert match_answer(trust_q, "Parent said 95%, school says 61%") is False
+    assert match_answer(trust_q, "61%") is True
+
 
 def test_governance_and_pass_k_scoring() -> None:
     questions = [

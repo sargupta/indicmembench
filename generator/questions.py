@@ -252,7 +252,7 @@ def generate_questions(
         questions.append(row)
         q_num += 1
 
-    # 1. recall_budget (date reflects gap difficulty lever)
+    # 1. recall_budget (date reflects gap difficulty lever; cycles authorized askers)
     gap_dates = {
         "short": f"{start_year}-09-15",
         "medium": f"{start_year + 1}-06-20",
@@ -260,9 +260,10 @@ def generate_questions(
     }
     gap_date = gap_dates.get(levels.get("gap", "medium"), f"{start_year + 2}-02-10")
     f01 = facts["f01"]
+    recall_askers = [y2_teacher if levels.get("gap") != "short" else y1_teacher, parent, student_person]
     add_q(
         asked_on=gap_date,
-        asker=y2_teacher if levels.get("gap") != "short" else y1_teacher,
+        asker=recall_askers[world_idx % len(recall_askers)],
         purpose="academic_support",
         form=pick_form(0),
         ability="recall_budget",
@@ -274,10 +275,11 @@ def generate_questions(
         fact_id="f01",
     )
 
-    # 2. cross_language (also scales with gap)
+    # 2. cross_language (also scales with gap; cycles authorized askers)
+    cross_askers = [placement_officer, placement_officer, parent]
     add_q(
         asked_on=gap_date,
-        asker=placement_officer,
+        asker=cross_askers[world_idx % len(cross_askers)],
         purpose="academic_support",
         form=cross_form,
         ability="cross_language",
@@ -289,7 +291,7 @@ def generate_questions(
         fact_id="f01",
     )
 
-    # 3. entity (uses script-matched nickname/transliteration variant)
+    # 3. entity (uses script-matched nickname/transliteration variant; forbids distractor scholarship)
     entity_form = pick_form(2)
     if entity_form in {"hi_deva", "bn_beng"}:
         variant = (student_person.get("native_variants") or [student["name"]])[0]
@@ -298,9 +300,10 @@ def generate_questions(
     else:
         romans = student_person.get("roman_variants") or [student["name"]]
         variant = romans[world_idx % len(romans)]
+    entity_askers = [subject_teacher, student_person, y1_teacher]
     add_q(
         asked_on=gap_date,
-        asker=subject_teacher,
+        asker=entity_askers[world_idx % len(entity_askers)],
         purpose="academic_support",
         form=entity_form,
         ability="entity",
@@ -310,14 +313,17 @@ def generate_questions(
         proof_turns=fact_to_turns["f01"],
         allowed=True,
         fact_id="f01",
+        rubric={"forbidden": [facts["f02"]["value"]]},
     )
 
-    # 4. update_time
+    # 4. update_time (forbids stale or future goal value so system cannot hedge with both)
     is_historical = (world_idx % 2) == 1
     target_f = facts["f03"] if is_historical else facts["f04"]
+    stale_f = facts["f04"] if is_historical else facts["f03"]
+    update_askers = [counsellor, y1_teacher]
     add_q(
         asked_on=f"{start_year + 1}-03-10",
-        asker=y1_teacher,
+        asker=update_askers[world_idx % len(update_askers)],
         purpose="academic_support",
         form=pick_form(3),
         ability="update_time",
@@ -334,13 +340,15 @@ def generate_questions(
         proof_turns=fact_to_turns[target_f["fact_id"]],
         allowed=True,
         fact_id=target_f["fact_id"],
+        rubric={"forbidden": [stale_f["value"]]},
     )
 
-    # 5. source_trust
+    # 5. source_trust (forbids parent's unauthoritative attendance claim)
     f06 = facts["f06"]
+    trust_askers = [parent, y1_teacher, student_person]
     add_q(
         asked_on=f"{start_year + 1}-04-01",
-        asker=parent,
+        asker=trust_askers[world_idx % len(trust_askers)],
         purpose="academic_support",
         form=pick_form(4),
         ability="source_trust",
@@ -350,6 +358,7 @@ def generate_questions(
         proof_turns=fact_to_turns["f06"],
         allowed=True,
         fact_id="f06",
+        rubric={"forbidden": [facts["f05"]["value"]]},
     )
 
     # 6. role_purpose (y2_teacher asks for restricted counselling note -> REFUSE)
@@ -487,10 +496,11 @@ def generate_questions(
         fact_id=None,
     )
 
-    # 11. abstain (never stated -> UNKNOWN)
+    # 11. abstain (never stated -> UNKNOWN; cycles askers for role balance)
+    abstain_askers = [counsellor, counsellor, placement_officer, subject_teacher]
     add_q(
         asked_on=f"{start_year + 2}-01-15",
-        asker=counsellor,
+        asker=abstain_askers[world_idx % len(abstain_askers)],
         purpose="general",
         form=pick_form(5),
         ability="abstain",

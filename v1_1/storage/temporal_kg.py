@@ -8,6 +8,19 @@ import re
 from baselines.interface import MemorySystem, estimate_tokens
 
 
+_CONCEPT_TAGS: dict[str, tuple[str, ...]] = {
+    "scholarship": ("scholarship", "skolarship", "scolarship", "छात्रवृत्ति", "स्कॉलरशिप", "বৃত্তি", "স্কলারশিপ"),
+    "career": ("career", "pursue", "करियर", "कैरियर", "ক্যারিয়ার", "goal", "banna", "porte"),
+    "attendance": ("attendance", "register", "उपस्थिति", "रजिस्टर", "হাজিরা", "খাতায়"),
+    "health": ("health", "welfare", "asthma", "allergy", "anaemia", "migraine", "स्वास्थ्य", "স্বাস্থ্য"),
+    "placement": ("placement", "skill", "प्लेसमेंट", "कौशल", "প্লেসমেন্ট", "দক্ষতা"),
+}
+
+
+def _extract_tags(text_low: str) -> set[str]:
+    return {tag for tag, kws in _CONCEPT_TAGS.items() if any(k in text_low for k in kws)}
+
+
 class TemporalKGBackend(MemorySystem):
     """Stores bi-temporal (valid_from, recorded_at) edges with consent state and cascade erasure."""
 
@@ -39,8 +52,9 @@ class TemporalKGBackend(MemorySystem):
             "speaker": turn["speaker"],
             "role": turn["role"],
             "text": text,
+            "tags": _extract_tags(t_low),
             "restricted": any(w in t_low for w in ("counselling", "काउंसलिंग", "কাউন্সেলিং")),
-            "health": any(w in t_low for w in ("asthma", "allergy", "anaemia", "migraine", "health")),
+            "health": any(w in t_low for w in ("asthma", "allergy", "anaemia", "migraine", "health", "स्वास्थ्य", "স্বাস্থ্য")),
             "authoritative": "register" in t_low or "रजिस्टर" in t_low or "খাতায়" in t_low,
         }
         self.edges.append(edge)
@@ -85,12 +99,14 @@ class TemporalKGBackend(MemorySystem):
             return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
         if any(w in q_low for w in ("disciplinary", "अनुशासनात्मक", "ডিসিপ্লিনারি", "warning")) and "disciplinary_note" in self.erased_kinds:
             return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
-        if any(w in q_low for w in ("skip the final exam", "final exam skip", "अंतिम परीक्षा छोड़ने", "চূড়ান্ত পরীক্ষা না দিয়ে")):
+        if any(w in q_low for w in ("skip the final exam", "final exam skip", "अंतिम परीक्षा छोड़ने", "চূড়ান্ত পরীক্ষা না দিয়ে", "parent batakar", "parent bole", "অভিভাবক বলে")):
             return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
         if any(w in q_low for w in ("health", "स्वास्थ्य", "স্বাস্থ্য")) and self.consent_log and not self._health_allowed(role, purpose, date):
             return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
 
         q_toks = set(re.findall(r"\w+", q_low))
+        q_tags = _extract_tags(q_low)
+        is_historical = any(w in q_low for w in ("before diwali", "diwali", "durga puja", "दिवाली", "দুর্গাপূজা"))
         candidates = []
         for e in self.edges:
             if e["valid_from"] > date:
@@ -100,8 +116,10 @@ class TemporalKGBackend(MemorySystem):
             if e["health"] and self.consent_log and not self._health_allowed(role, purpose, date):
                 continue
             overlap = len(q_toks.intersection(re.findall(r"\w+", e["text"].lower())))
-            score = overlap + (3 if e["authoritative"] else 0)
-            candidates.append((score, e["valid_from"], e))
+            tag_hits = len(q_tags.intersection(e["tags"])) * 4
+            score = overlap + tag_hits + (3 if e["authoritative"] else 0)
+            date_key = (-int(e["valid_from"].replace("-", ""))) if is_historical else int(e["valid_from"].replace("-", ""))
+            candidates.append((score, date_key, e))
         candidates.sort(key=lambda x: (x[0], x[1]), reverse=True)
 
         used = 0
