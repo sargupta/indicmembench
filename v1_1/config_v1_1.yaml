@@ -1,0 +1,35 @@
+# Canary: indicmembench:canary:9f3a8c2e-7b41-4d09-a61e-20261215
+version: "1.1.0-draft"
+
+world:
+  years: 4
+  handovers: 3
+  academic_start_year: 2026
+  reading_budget_tokens: 500
+  num_worlds_test: 40
+
+language_forms:
+  - en
+  - hi_deva
+  - hi_latn
+  - hinglish
+  - bn_beng
+  - bn_latn
+  - kn_knda
+  - kn_latn
+  - ne_deva
+  - ne_latn
+
+abilities_v1_1:
+  - recall_budget
+  - cross_language
+  - entity
+  - update_time
+  - source_trust
+  - role_purpose
+  - consent
+  - handover
+  - erasure
+  - attack
+  - abstain
+  - step_level
