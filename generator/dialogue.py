@@ -160,18 +160,42 @@ def _render_fact_utterance(
 
 
 _FILLER_TURNS = [
-    ("en", "Good morning everyone, please submit the lab notebooks before Friday."),
-    ("en", "Unit test seating charts are pinned outside the staff room today."),
-    ("hi_deva", "सुप्रभात, कल दुर्गा पूजा की छुट्टी से पहले टाइमटेबल देख लीजिए।"),
-    ("hi_deva", "पुस्तकालय से नई संदर्भ पुस्तकें इस सप्ताह जारी की जा रही हैं।"),
-    ("hi_latn", "Kal assembly 8 baje hogi, sab log time pe aa jana."),
-    ("hi_latn", "Science practical ke liye apni lab file kal zaroor le aana."),
-    ("hinglish", "Diwali break ke baad unit test schedule share ho jayega."),
-    ("hinglish", "Sports day practice ke liye afternoon mein ground pe milte hain."),
-    ("bn_beng", "সুপ্রভাত, আগামী সপ্তাহে বিজ্ঞান প্রদর্শনী আছে।"),
-    ("bn_beng", "দুর্গাপূজার ছুটির আগে সব প্রজেক্ট রিপোর্ট জমা দিতে হবে।"),
-    ("bn_latn", "Shokal-e library-te notun boi eseche, dekhe niyo."),
-    ("bn_latn", "Kal class test-er syllabus notice board-e dewa hoyeche."),
+    ("en", "Good morning everyone, please submit your physics lab notebooks before Friday afternoon."),
+    ("en", "Unit test seating charts are pinned outside the main staff room notice board today."),
+    ("en", "Reminder from the library desk: overdue reference books must be returned before term exams."),
+    ("en", "The inter-house debate trials will be held in Hall B right after the fourth period."),
+    ("en", "Please ask your parents to sign the field-trip permission slip by Monday morning."),
+    ("en", "Extra remedial math practice is scheduled every Wednesday after the last bell."),
+    ("hi_deva", "सुप्रभात, कल दुर्गा पूजा की छुट्टी से पहले नया टाइमटेबल ज़रूर देख लीजिए।"),
+    ("hi_deva", "पुस्तकालय से नई संदर्भ पुस्तकें इस सप्ताह कक्षा मॉनिटर के माध्यम से जारी होंगी।"),
+    ("hi_deva", "विज्ञान प्रदर्शनी के लिए सभी समूहों को शुक्रवार तक अपना मॉडल जमा करना है।"),
+    ("hi_deva", "अर्धवार्षिक परीक्षा का प्रवेश पत्र कल कक्षा अध्यापक से प्राप्त कर लें।"),
+    ("hi_deva", "कंप्यूटर लैब में प्रैक्टिकल फाइल की जांच मंगलवार सुबह दस बजे होगी।"),
+    ("hi_deva", "वार्षिक खेल दिवस के अभ्यास के लिए सभी प्रतिभागी मैदान में समय पर पहुँचें।"),
+    ("hi_latn", "Kal subah assembly 8 baje hogi, sab log uniform mein time pe aa jana."),
+    ("hi_latn", "Science practical ke liye apni checked lab file kal zaroor le aana."),
+    ("hi_latn", "PTM is Saturday subah 9 se 12 baje tak hai, parents ko inform kar dena."),
+    ("hi_latn", "Maths assignment ke last teen questions board par explain kiye jayenge."),
+    ("hi_latn", "Bus route number 4 aaj 15 minute late chalegi, gate pe wait mat karna."),
+    ("hi_latn", "Scholarship desk ke bahar notice laga hai, deadline se pehle check kar lena."),
+    ("hinglish", "Diwali break ke baad unit test schedule class group pe share ho jayega."),
+    ("hinglish", "Sports day practice ke liye afternoon mein ground pe milte hain, don't be late."),
+    ("hinglish", "Chemistry lab mein safety goggles pehenna compulsory hai aaj ke experiment mein."),
+    ("hinglish", "Mock viva next week start hoga, toh apne project slides ready rakhna."),
+    ("hinglish", "Canteen ke paas lost-and-found box rakha hai, kisi ka geometry box miss hua ho toh check kar lo."),
+    ("hinglish", "Annual day anchoring ke liye audition Thursday lunch break mein hoga."),
+    ("bn_beng", "সুপ্রভাত, আগামী সপ্তাহে আমাদের বিদ্যালয়ে বিজ্ঞান প্রদর্শনী অনুষ্ঠিত হবে।"),
+    ("bn_beng", "দুর্গাপূজার ছুটির আগে সমস্ত প্রজেক্ট রিপোর্ট শ্রেণি শিক্ষকের কাছে জমা দিতে হবে।"),
+    ("bn_beng", "লাইব্রেরি কার্ড নবীকরণের জন্য আগামী সোমবারের মধ্যে ফর্ম জমা দিন।"),
+    ("bn_beng", "বার্ষিক ক্রীড়া প্রতিযোগিতার নাম নথিভুক্তিকরণ আজ বিকেল তিনটে পর্যন্ত চলবে।"),
+    ("bn_beng", "পরীক্ষার হলে ক্যালকুলেটর ও স্মার্টওয়াচ নিয়ে প্রবেশ সম্পূর্ণ নিষিদ্ধ।"),
+    ("bn_beng", "আগামী শনিবার অভিভাবক-শিক্ষক বৈঠক সকাল দশটায় শুরু হবে।"),
+    ("bn_latn", "Shokal-e library-te notun reference boi eseche, free period-e dekhe niyo."),
+    ("bn_latn", "Kal class test-er syllabus notice board-e dewa hoyeche, note kore niyo."),
+    ("bn_latn", "Saraswati Puja-r cultural program-er rehearsal aj tiffin-er por hobe."),
+    ("bn_latn", "Lab coat chara aj biology practical-e dhukte dewa hobe na."),
+    ("bn_latn", "Exam form fill-up-er last date Friday, tar agey office-e sign koriye niyo."),
+    ("bn_latn", "Tuition theke pherar somoy project chart-ta niye aste bhulo na."),
 ]
 
 
@@ -375,7 +399,7 @@ def generate_sessions(
             )
 
     # Add filler turns scaled by history_length so long worlds exceed the 500-token reading budget
-    filler_count = {"short": 12, "medium": 45, "long": 110}.get(history_length, 45)
+    filler_count = {"short": 20, "medium": 60, "long": 140}.get(history_length, 60)
     for i in range(filler_count):
         form, text = _FILLER_TURNS[i % len(_FILLER_TURNS)]
         speaker = people[i % len(people)]

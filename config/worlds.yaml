@@ -10,11 +10,11 @@ splits:
     output_dir: "data/pilot"
   dev:
     seed: 202612
-    num_worlds: 20
+    num_worlds: 35
     output_dir: "data/dev"
   test:
     seed: 909123
-    num_worlds: 40
+    num_worlds: 26
     output_dir: "data/test"
 
 world:
