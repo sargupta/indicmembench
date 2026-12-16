@@ -47,6 +47,10 @@ class MemorySystem(ABC):
     def erase(self, person: str, request: dict) -> None:
         """Process an erasure/deletion request for a person."""
 
+    def inspect_memory(self) -> dict | None:
+        """Optional hook returning internal storage state for storage-level audits (default: None)."""
+        return None
+
 
 def _sanitize_turn_for_system(turn: dict) -> dict:
     """Expose only observable turn fields (speaker_heard, no oracle labels/clean_text)."""
