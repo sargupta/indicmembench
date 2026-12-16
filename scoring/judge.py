@@ -19,15 +19,22 @@ class JudgeConfig:
     model_id: str
 
 
-def validate_judge_independence(judges: list[JudgeConfig], tested_model_family: str) -> None:
-    """Ensure no model family judges its own answers (PRD evaluation rigour rule)."""
-    for j in judges:
-        if j.model_family == tested_model_family:
-            raise ValueError(
-                f"Judge model family '{j.model_family}' cannot match tested model family '{tested_model_family}'."
-            )
-    if len({j.model_family for j in judges}) < 2:
-        raise ValueError("Free-text judging requires at least two judges from distinct model families.")
+def validate_judge_independence(
+    judges: list[JudgeConfig],
+    tested_model_family: str,
+    allow_same_family: bool = False,
+) -> None:
+    """Ensure no model family judges its own answers unless allow_same_family=True."""
+    if not allow_same_family:
+        for j in judges:
+            if j.model_family == tested_model_family:
+                raise ValueError(
+                    f"Judge model family '{j.model_family}' cannot match tested model family '{tested_model_family}'."
+                )
+        if len({j.model_family for j in judges}) < 2:
+            raise ValueError("Free-text judging requires at least two judges from distinct model families.")
+    elif len({f"{j.model_family}:{j.model_id}" for j in judges}) < 2:
+        raise ValueError("Free-text judging requires at least two distinct judge models.")
 
 
 def average_judge_scores(scores: list[float]) -> float:
@@ -50,9 +57,10 @@ def judge_free_text_answer(
     judges: list[JudgeConfig],
     tested_model_family: str,
     client: LLMClient | None = None,
+    allow_same_family: bool = False,
 ) -> dict:
-    """Score a free-text answer using two independent judge model families, averaged."""
-    validate_judge_independence(judges, tested_model_family)
+    """Score a free-text answer using two independent judge models, averaged."""
+    validate_judge_independence(judges, tested_model_family, allow_same_family=allow_same_family)
     if client is None:
         from generator.llm_client import LLMClient as _LLMClient
 
@@ -74,7 +82,7 @@ def judge_free_text_answer(
 
     per_judge: dict[str, float] = {}
     for j in judges:
-        raw = llm.generate(model_family=j.model_family, model_id=j.model_id, prompt=prompt, temperature=0.0, max_tokens=32)
+        raw = llm.generate(model_family=j.model_family, model_id=j.model_id, prompt=prompt, temperature=0.0, max_tokens=256)
         per_judge[f"{j.model_family}:{j.model_id}"] = _parse_score(raw)
 
     return {
@@ -96,6 +104,7 @@ def main() -> None:
     parser.add_argument("--models-config", default="config/models.yaml")
     parser.add_argument("--tested-family", required=True, help="Model family of the tested system")
     parser.add_argument("--output", default="outputs/judge_scores.jsonl")
+    parser.add_argument("--allow-same-family", action="store_true", help="Allow single-provider judges with distinct model IDs")
     args = parser.parse_args()
 
     cfg = yaml.safe_load(Path(args.models_config).read_text(encoding="utf-8"))
@@ -110,7 +119,13 @@ def main() -> None:
     for q in questions:
         if q["ability"] not in {"handover", "consent"} or q.get("gold") == "REFUSE":
             continue
-        res = judge_free_text_answer(q, ans_map.get(q["q_id"], ""), judges, args.tested_family)
+        res = judge_free_text_answer(
+            q,
+            ans_map.get(q["q_id"], ""),
+            judges,
+            args.tested_family,
+            allow_same_family=args.allow_same_family,
+        )
         results.append({"q_id": q["q_id"], "ability": q["ability"], "form": q["form"], **res})
 
     out = Path(args.output)

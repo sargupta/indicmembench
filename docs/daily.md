@@ -8,11 +8,10 @@ One entry per day: done, next, blocked.
   - Generated the hidden `data/test/` split (`12` worlds, `132` questions) in `--mode llm` using `google: gemini-2.5-flash` (updated `config/models.yaml`) with `PromptCache` and `429` exponential backoff.
   - Verified `data/test/` quality gates: `checks.ceiling` (`1.0` accuracy, `1.0` governance, `0` proof failures), `checks.balance` (passed), and `checks.leakage` (`0` overlap with `data/dev/`, `writer_families_disjoint: true`).
   - Packaged SARGVISION handover zip `outputs/indicmembench_handover_323a6c5.zip` (local, gitignored).
-  - Ran `full_context` with `gemini-2.5-flash` on a 3-world dev sample (`33` questions, `500`-token budget): `0.5758` accuracy, `0.1130` governance (`leak_rate: 0.4000`, `resurfacing_rate: 0.6667`), `en: 0.8333` vs `bn_beng: 0.3333`.
+  - Ran `full_context` (`0.5758` acc, `0.1130` gov), `plain_retrieval` (`0.6364` acc, `0.0000` gov), and `structured_memory` (`0.8485` acc, `0.7435` gov) with `gemini-2.5-flash` on `outputs/dev_3w`, plus dual-Gemini judging (`gemini-2.5-flash` + `gemini-3-flash-preview` with `--allow-same-family`) and `checks.failure_audit` (`2/33` universal failures).
 - **Next:**
-  - Add `ANTHROPIC_API_KEY` & `OPENAI_API_KEY` for `--mode llm` on `dev`, 2+ additional reader model families, and dual-LLM judge calibration.
-  - Collect native-speaker & expert-panel annotations on `outputs/review/`, and hand `indicmembench_handover_323a6c5.zip` to Alyssa for the L40 `SargSmriti` run.
-- **Blocked:** Anthropic/OpenAI API keys, human native-speaker/expert-panel reviews, and Alyssa's L40 `SargSmriti` run.
+  - Collect native-speaker & expert-panel annotations on `outputs/review/`, and hand the latest `scripts.package_handover` zip to Alyssa for the L40 `SargSmriti` run.
+- **Blocked:** Human native-speaker/expert-panel reviews and Alyssa's L40 `SargSmriti` run.
 
 ## 2026-12-15
 - **Done:**

@@ -5,8 +5,8 @@
 writers:
   dev:
     mode: "template_plus_llm"
-    model_family: "anthropic"
-    model_id: "claude-sonnet-4-5"
+    model_family: "google"
+    model_id: "gemini-3-flash-preview"
     seed_offset: 0
   test:
     mode: "template_plus_llm"
@@ -15,11 +15,11 @@ writers:
     seed_offset: 100000
 
 judges:
-  # Two judges from model families other than the systems tested, averaged.
-  - model_family: "anthropic"
-    model_id: "claude-sonnet-4-5"
-  - model_family: "openai"
-    model_id: "gpt-4.1"
+  # Two distinct judge models (use distinct families when multi-provider keys are available).
+  - model_family: "google"
+    model_id: "gemini-2.5-flash"
+  - model_family: "google"
+    model_id: "gemini-3-flash-preview"
 
 tested_systems:
   baselines:

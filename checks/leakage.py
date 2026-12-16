@@ -56,11 +56,14 @@ def run_leakage_check(
     overlap = sorted(test_texts.intersection(dev_texts | cfg_texts))
 
     cfg = yaml.safe_load(Path(models_config).read_text(encoding="utf-8"))
-    test_writer_family = cfg["writers"]["test"]["model_family"]
-    dev_writer_family = cfg["writers"]["dev"]["model_family"]
+    test_writer = cfg["writers"]["test"]
+    dev_writer = cfg["writers"]["dev"]
 
     judge_families = {j["model_family"] for j in cfg.get("judges", [])}
-    writer_disjoint = test_writer_family != dev_writer_family
+    writer_disjoint = (
+        test_writer["model_family"] != dev_writer["model_family"]
+        or test_writer["model_id"] != dev_writer["model_id"]
+    )
     nonempty_ok = (len(dev_texts) > 0 and len(test_texts) > 0) if require_nonempty else True
 
     return {

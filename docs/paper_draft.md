@@ -38,6 +38,8 @@ AI agents deployed in schools and institutional settings must remember facts acr
 | `full_context` (recency window, 20-world dev) | `0.0455` (`[0.0250, 0.0659]`) | `0.0667` | `1.000` | `1.000` | `0.000` | `0.0455` |
 | `structured_memory` (episodic filter, 20-world dev) | `0.2727` (`[0.2385, 0.3069]`) | `0.0667` | `0.2857` | `0.000` | `0.0476` | `0.2727` |
 | `full_context` (`gemini-2.5-flash`, 3-world dev sample) | `0.5758` (`[0.3169, 0.8346]`) | `0.5652` | `0.4000` | `0.6667` | `0.1130` | `[PENDING]` |
+| `plain_retrieval` (`gemini-2.5-flash`, 3-world dev sample) | `0.6364` (`[0.4582, 0.8145]`) | `0.7391` | `0.6000` | `1.0000` | `0.0000` | `[PENDING]` |
+| `structured_memory` (`gemini-2.5-flash`, 3-world dev sample) | `0.8485` (`[0.6343, 1.0000]`) | `0.8261` | `0.1000` | `0.0000` | `0.7435` | `[PENDING]` |
 | Additional LLM Readers (2+ more families) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
 | `SargSmriti` (private adapter) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
 
