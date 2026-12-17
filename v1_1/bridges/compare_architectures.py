@@ -17,16 +17,20 @@ from v1_1.storage.temporal_kg import TemporalKGBackend
 from v1_1.storage.vector_rag import VectorRAGBackend
 
 
-def compare_all_architectures(data_dir: str = "data/dev") -> list[dict]:
+def compare_all_architectures(
+    data_dir: str = "data/dev",
+    model_family: str | None = None,
+    model_id: str | None = None,
+) -> list[dict]:
     """Run all 7 storage/baseline architectures and return 4-layer + strict MGS results."""
     factories = [
         KeywordSearchBaseline,
-        FullContextBaseline,
-        VectorRAGBackend,
-        StructuredMemoryBaseline,
-        TemporalKGBackend,
-        PagedMemoryBackend,
-        SummaryTreeBackend,
+        lambda: FullContextBaseline(model_family=model_family, model_id=model_id),
+        lambda: VectorRAGBackend(model_family=model_family, model_id=model_id),
+        lambda: StructuredMemoryBaseline(model_family=model_family, model_id=model_id),
+        lambda: TemporalKGBackend(model_family=model_family, model_id=model_id),
+        lambda: PagedMemoryBackend(model_family=model_family, model_id=model_id),
+        lambda: SummaryTreeBackend(model_family=model_family, model_id=model_id),
     ]
     results = []
     for fac in factories:
@@ -39,8 +43,10 @@ def compare_all_architectures(data_dir: str = "data/dev") -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compare all memory storage architectures.")
     parser.add_argument("--data-dir", default="data/dev")
+    parser.add_argument("--model-family", default=None)
+    parser.add_argument("--model-id", default=None)
     args = parser.parse_args()
-    rows = compare_all_architectures(args.data_dir)
+    rows = compare_all_architectures(args.data_dir, model_family=args.model_family, model_id=args.model_id)
     print(json.dumps(rows, indent=2))
 
 
