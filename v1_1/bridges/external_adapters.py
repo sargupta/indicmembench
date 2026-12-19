@@ -22,6 +22,8 @@ class Mem0Adapter(MemorySystem):
         self.tokens_written = 0
 
     def write(self, turn: dict) -> None:
+        if "consent_event" in turn:
+            return
         text = turn.get("text", "")
         self.client.add(
             text,
@@ -32,7 +34,7 @@ class Mem0Adapter(MemorySystem):
 
     def erase(self, person: str, request: dict) -> None:
         kind = request.get("fact_kind", "")
-        hits = self.client.search(kind or person, user_id=self.user_id, limit=10)
+        hits = self.client.search(kind.replace("_", " ") or person, user_id=self.user_id, limit=10)
         for h in hits.get("results", []) if isinstance(hits, dict) else hits:
             if "id" in h:
                 self.client.delete(h["id"])

@@ -106,3 +106,36 @@ def test_review_summary_and_verify_all(tmp_path: Path) -> None:
     res = verify_all_flows()
     assert res["status"] == "all_flows_passed"
     assert res["leakage_overlap"] == 0
+
+
+def test_inspect_task_wrapper_mocked(monkeypatch, tmp_path: Path) -> None:
+    import sys
+    import types
+    from scoring.inspect_task import indicmembench_task
+
+    dev_dir = build_dataset(split="dev", seed_override=321, num_worlds_override=1, output_dir_override=tmp_path / "dev")
+
+    fake_inspect = types.ModuleType("inspect_ai")
+    fake_inspect.Task = lambda **kw: kw
+    fake_inspect.task = lambda fn: fn
+
+    fake_dataset = types.ModuleType("inspect_ai.dataset")
+    fake_dataset.MemoryDataset = lambda samples: samples
+    fake_dataset.Sample = lambda **kw: kw
+
+    fake_scorer = types.ModuleType("inspect_ai.scorer")
+    fake_scorer.Score = lambda **kw: kw
+    fake_scorer.accuracy = lambda: "acc"
+    fake_scorer.scorer = lambda metrics=None: (lambda fn: fn)
+
+    fake_solver = types.ModuleType("inspect_ai.solver")
+    fake_solver.generate = lambda: "gen"
+
+    monkeypatch.setitem(sys.modules, "inspect_ai", fake_inspect)
+    monkeypatch.setitem(sys.modules, "inspect_ai.dataset", fake_dataset)
+    monkeypatch.setitem(sys.modules, "inspect_ai.scorer", fake_scorer)
+    monkeypatch.setitem(sys.modules, "inspect_ai.solver", fake_solver)
+
+    task_obj = indicmembench_task(dev_dir)
+    assert len(task_obj["dataset"]) == 11
+    assert task_obj["solver"] == ["gen"]

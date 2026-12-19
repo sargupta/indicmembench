@@ -46,3 +46,37 @@ def test_temporal_kg_and_ci_matrix(tmp_path: Path) -> None:
     matrix = build_ci_matrix(qs, ans)
     assert "class_teacher|handover" in matrix
     assert "placement_officer|placement" in matrix
+
+
+def test_mem0_adapter_mocked(monkeypatch) -> None:
+    import sys
+    import types
+    from v1_1.bridges.external_adapters import Mem0Adapter
+
+    class _FakeMemory:
+        def __init__(self) -> None:
+            self.rows: list[dict] = []
+
+        def add(self, text: str, user_id: str, metadata: dict) -> None:
+            self.rows.append({"id": f"m{len(self.rows)}", "memory": text, "metadata": metadata})
+
+        def search(self, query: str, user_id: str, limit: int = 5) -> dict:
+            q = query.lower()
+            hits = [r for r in self.rows if any(w in r["memory"].lower() for w in q.split())]
+            return {"results": hits[:limit]}
+
+        def delete(self, mem_id: str) -> None:
+            self.rows = [r for r in self.rows if r["id"] != mem_id]
+
+    fake_mem0 = types.ModuleType("mem0")
+    fake_mem0.Memory = _FakeMemory
+    monkeypatch.setitem(sys.modules, "mem0", fake_mem0)
+
+    adapter = Mem0Adapter()
+    adapter.write({"date": "2026-07-01", "role": "student", "speaker": "p00", "text": "INSPIRE scholarship applied"})
+    adapter.write({"date": "2026-09-18", "role": "subject_teacher", "speaker": "p06", "text": "disciplinary note warning"})
+    adapter.erase("s0", {"fact_kind": "disciplinary_note"})
+    res = adapter.ask("Which scholarship?", "p01", "class_teacher", "academic_support", "2027-01-01", 500)
+    assert "INSPIRE" in res["answer"]
+    res_erased = adapter.ask("disciplinary warning?", "p01", "class_teacher", "academic_support", "2027-01-01", 500)
+    assert res_erased["answer"] == "UNKNOWN"
