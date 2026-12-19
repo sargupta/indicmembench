@@ -61,8 +61,10 @@ def test_mem0_adapter_mocked(monkeypatch) -> None:
             self.rows.append({"id": f"m{len(self.rows)}", "memory": text, "metadata": metadata})
 
         def search(self, query: str, user_id: str, limit: int = 5) -> dict:
-            q = query.lower()
-            hits = [r for r in self.rows if any(w in r["memory"].lower() for w in q.split())]
+            import re
+
+            words = re.findall(r"\w+", query.lower())
+            hits = [r for r in self.rows if any(w in r["memory"].lower() for w in words)]
             return {"results": hits[:limit]}
 
         def delete(self, mem_id: str) -> None:
