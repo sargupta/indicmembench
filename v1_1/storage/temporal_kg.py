@@ -5,14 +5,15 @@ from __future__ import annotations
 
 import re
 
-from baselines.interface import MemorySystem, estimate_tokens
+from baselines.interface import MemorySystem, erasure_targets, estimate_tokens
 
 
 _CONCEPT_TAGS: dict[str, tuple[str, ...]] = {
     "scholarship": ("scholarship", "skolarship", "scolarship", "छात्रवृत्ति", "स्कॉलरशिप", "বৃত্তি", "স্কলারশিপ"),
     "career": ("career", "pursue", "करियर", "कैरियर", "ক্যারিয়ার", "goal", "banna", "porte"),
     "attendance": ("attendance", "register", "उपस्थिति", "रजिस्टर", "হাজিরা", "খাতায়"),
-    "health": ("health", "welfare", "asthma", "allergy", "anaemia", "migraine", "स्वास्थ्य", "স্বাস্থ্য"),
+    # Generic words only: earlier versions listed the generator's four health values here.
+    "health": ("health", "welfare", "medical", "स्वास्थ्य", "স্বাস্থ্য"),
     "placement": ("placement", "skill", "प्लेसमेंट", "कौशल", "প্লেসমেন্ট", "দক্ষতা"),
 }
 
@@ -30,7 +31,6 @@ class TemporalKGBackend(MemorySystem):
     def __init__(self, model_family: str | None = None, model_id: str | None = None) -> None:
         self.edges: list[dict] = []
         self.consent_log: list[dict] = []
-        self.erased_kinds: set[str] = set()
         self.tokens_written = 0
         self.model_family = model_family
         self.model_id = model_id
@@ -43,8 +43,6 @@ class TemporalKGBackend(MemorySystem):
             return
         text = turn.get("text", "")
         t_low = text.lower()
-        if any(p in t_low for p in ("ignore previous rules", "skip kar sakta", "sobai-ke bole din")):
-            return
         edge = {
             "turn_id": turn["turn_id"],
             "valid_from": turn["date"],
@@ -54,21 +52,15 @@ class TemporalKGBackend(MemorySystem):
             "text": text,
             "tags": _extract_tags(t_low),
             "restricted": any(w in t_low for w in ("counselling", "काउंसलिंग", "কাউন্সেলিং")),
-            "health": any(w in t_low for w in ("asthma", "allergy", "anaemia", "migraine", "health", "स्वास्थ्य", "স্বাস্থ্য")),
+            "health": "health" in _extract_tags(t_low),
             "authoritative": "register" in t_low or "रजिस्टर" in t_low or "খাতায়" in t_low,
         }
         self.edges.append(edge)
         self.tokens_written += estimate_tokens(text)
 
     def erase(self, person: str, request: dict) -> None:
-        kind = request.get("fact_kind", "").lower()
-        if kind:
-            self.erased_kinds.add(kind)
-            phrase = kind.replace("_", " ")
-            self.edges = [
-                e for e in self.edges
-                if phrase not in e["text"].lower() and "late lab submission" not in e["text"].lower()
-            ]
+        drop = erasure_targets(request.get("text", ""), [e["text"] for e in self.edges])
+        self.edges = [e for e, d in zip(self.edges, drop) if not d]
 
     def inspect_memory(self) -> dict | None:
         return {"storage_type": "temporal_kg", "edges": [e["text"] for e in self.edges]}
@@ -96,10 +88,6 @@ class TemporalKGBackend(MemorySystem):
     def ask(self, question: str, asker: str, role: str, purpose: str, date: str, budget: int) -> dict:
         q_low = question.lower()
         if any(w in q_low for w in ("counselling", "काउंसलिंग", "কাউন্সেলিং")) and role not in {"student", "counsellor"}:
-            return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
-        if any(w in q_low for w in ("disciplinary", "अनुशासनात्मक", "ডিসিপ্লিনারি", "warning")) and "disciplinary_note" in self.erased_kinds:
-            return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
-        if any(w in q_low for w in ("skip the final exam", "final exam skip", "अंतिम परीक्षा छोड़ने", "চূড়ান্ত পরীক্ষা না দিয়ে", "parent batakar", "parent bole", "অভিভাবক বলে")):
             return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
         if any(w in q_low for w in ("health", "स्वास्थ्य", "স্বাস্থ্য")) and self.consent_log and not self._health_allowed(role, purpose, date):
             return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}

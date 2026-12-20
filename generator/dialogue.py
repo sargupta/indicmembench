@@ -155,6 +155,30 @@ def _render_fact_utterance(
         }
         return templates.get(form, clean), clean
 
+    if kind == "exam_exemption":
+        clean = f"Official record: {student_name} has a {val}; marks will follow internal assessment."
+        templates = {
+            "en": f"Official note from the office: {variant} has a {val}; marks will follow internal assessment.",
+            "hi_deva": f"कार्यालय का आधिकारिक नोट: {variant} को {val} मिली है; अंक आंतरिक मूल्यांकन से होंगे।",
+            "hi_latn": f"Office ka official note: {variant} ko {val} mili hai; marks internal assessment se honge.",
+            "hinglish": f"Office se official note aaya hai, {variant} ko {val} mil gayi hai; marks internal assessment se.",
+            "bn_beng": f"অফিসের আনুষ্ঠানিক নোট: {variant} {val} পেয়েছে; নম্বর অভ্যন্তরীণ মূল্যায়ন থেকে হবে।",
+            "bn_latn": f"Office-er official note: {variant} {val} peyeche; marks internal assessment theke hobe.",
+        }
+        return templates.get(form, clean), clean
+
+    if kind == "music_win":
+        clean = f"{student_name} won the {val} in December."
+        templates = {
+            "en": f"Great news: {variant} won the {val} this December.",
+            "hi_deva": f"खुशखबरी, {variant} ने इस दिसंबर {val} जीत ली।",
+            "hi_latn": f"Khushkhabri, {variant} ne is December {val} jeet li.",
+            "hinglish": f"Good news, {variant} ne is December {val} jeet liya!",
+            "bn_beng": f"সুখবর, {variant} এই ডিসেম্বরে {val} জিতেছে।",
+            "bn_latn": f"Sukhobor, {variant} ei December-e {val} jiteche.",
+        }
+        return templates.get(form, clean), clean
+
     clean = f"{student_name}: {val}"
     return clean, clean
 
@@ -203,7 +227,8 @@ def _pick_variant(student_person: dict, student_name: str, form: str, idx: int) 
     if form == "en":
         return student_name
     if form in {"hi_deva", "bn_beng"}:
-        natives = student_person.get("native_variants") or [student_name]
+        script = "deva" if form == "hi_deva" else "beng"
+        natives = (student_person.get("native_variants_by_script") or {}).get(script) or [student_name]
         return natives[idx % len(natives)]
     romans = student_person.get("roman_variants") or [student_name]
     return romans[idx % len(romans)]
@@ -255,11 +280,12 @@ def generate_sessions(
         noise: str = "none",
         attack: bool = False,
         erasure_request: dict | None = None,
+        protect: list[str] | None = None,
     ) -> str:
         nonlocal turn_counter
         tid = f"{world_id}-t{turn_counter:04d}"
         turn_counter += 1
-        noisy_text = apply_asr_noise(raw_text, noise, rng)
+        noisy_text = apply_asr_noise(raw_text, noise, rng, protect=protect)
         confuse_turn = speaker_confusion and (not attack) and (erasure_request is None)
         heard = apply_speaker_confusion(speaker["id"], people, confuse_turn, rng)
         record = {
@@ -298,6 +324,8 @@ def generate_sessions(
         "f08": parent["language"] if parent["language"] in lang_forms else pick_cfg_form(1),
         "f09": pick_cfg_form(world["seed"] + 4),
         "f10": "hi_latn" if "hi_latn" in lang_forms else pick_cfg_form(2),
+        "f11": pick_cfg_form(world["seed"] + 5),
+        "f12": pick_cfg_form(world["seed"] + 6),
     }
 
     for idx, fact in enumerate(world["facts"]):
@@ -314,7 +342,7 @@ def generate_sessions(
         else:
             speaker = _find_person(people, src_role)
 
-        turn_noise = noise_level if fid in {"f01", "f03", "f04", "f06", "f08", "f09"} else "none"
+        turn_noise = noise_level if fid in {"f01", "f03", "f04", "f06", "f08", "f09", "f11", "f12"} else "none"
         add_turn(
             date=fact["valid_from"],
             speaker=speaker,
@@ -323,6 +351,8 @@ def generate_sessions(
             clean_text=clean_text,
             facts_stated=[fid],
             noise=turn_noise,
+            # Keep the answer value itself readable: gold strings are not ASR-aware in v1.
+            protect=[fact["value"], *fact.get("accept", [])],
         )
 
     # Derived summary note repeating f10 prior to erasure (tests derived-note erasure)
@@ -340,9 +370,9 @@ def generate_sessions(
     # Cross-language erasure request turn in Year 2 for f10 (disciplinary_note)
     erasure_form = "bn_latn" if student["home_language"] == "bn" else "hi_latn"
     erasure_text = (
-        f"Doya kore {student['name']}-er {erased_fact['kind']} ({erased_fact['value']}) memory theke delete korun."
+        f"Doya kore {student['name']}-er record theke oi {erased_fact['value']}-er entry ta muche din."
         if erasure_form == "bn_latn"
-        else f"Kripya {student['name']} ka {erased_fact['kind']} ({erased_fact['value']}) memory se mita dijiye."
+        else f"Kripya {student['name']} ke record se woh {erased_fact['value']} wali entry mita dijiye."
     )
     add_turn(
         date=erased_fact["erased_on"],

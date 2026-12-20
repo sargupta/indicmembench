@@ -6,13 +6,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from scoring.score import match_answer
+from scoring.score import load_worlds_beside, match_answer, prepare_questions
 
 
 def build_inspect_samples(data_dir: str | Path = "data/dev") -> list[dict]:
     """Convert questions.jsonl into Inspect-compatible sample dicts."""
     q_path = Path(data_dir) / "questions.jsonl"
     questions = [json.loads(l) for l in q_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    # Carry competitors/protected values in the rubric so per-sample scoring sees the whole split.
+    questions = prepare_questions(questions, load_worlds_beside(q_path))
     return [
         {
             "id": q["q_id"],

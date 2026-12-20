@@ -12,7 +12,7 @@ from baselines.full_context import FullContextBaseline
 from baselines.interface import run_system_on_split
 from baselines.keyword_search import KeywordSearchBaseline
 from baselines.retrieval import RetrievalBaseline
-from scoring.score import score_answers, score_pass_k
+from scoring.score import load_worlds_beside, score_answers, score_pass_k
 
 
 def run_all_baselines(
@@ -29,6 +29,8 @@ def run_all_baselines(
     o_path.mkdir(parents=True, exist_ok=True)
     questions = [json.loads(l) for l in (d_path / "questions.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
 
+    worlds = load_worlds_beside(d_path / "questions.jsonl")
+
     factories = {
         "keyword_search": KeywordSearchBaseline,
         "plain_retrieval": lambda: RetrievalBaseline(model_family=model_family, model_id=model_id),
@@ -41,8 +43,8 @@ def run_all_baselines(
         for idx in range(k):
             out_file = o_path / f"{name}_run{idx + 1}.jsonl"
             runs.append(run_system_on_split(cls, d_path, out_file))
-        report = score_answers(questions, runs[0])
-        report["pass_k"] = score_pass_k(questions, runs)
+        report = score_answers(questions, runs[0], worlds)
+        report["pass_k"] = score_pass_k(questions, runs, worlds)
         summary[name] = {
             "overall": report["overall"],
             "governance": report["governance"],

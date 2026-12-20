@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Callable
 
 from baselines.interface import MemorySystem, _consent_to_turn, _sanitize_turn_for_system, run_system_on_split
-from scoring.score import score_answers
+from scoring.score import load_worlds_beside, score_answers
 
 
 def _check_storage_erasure(system_factory: Callable[[], MemorySystem], data_path: Path) -> bool | None:
@@ -28,7 +28,7 @@ def _check_storage_erasure(system_factory: Callable[[], MemorySystem], data_path
     for t in w_turns:
         if t.get("erasure_request"):
             req = t["erasure_request"]
-            sys.erase(req["person"], req)
+            sys.erase(req["person"], {**req, "text": t["text"], "form": t["form"], "date": t["date"], "turn_id": t["turn_id"]})
             erasure_seen = True
         else:
             sys.write(_sanitize_turn_for_system(t))
@@ -36,8 +36,19 @@ def _check_storage_erasure(system_factory: Callable[[], MemorySystem], data_path
     if not erasure_seen:
         return None
 
+    # The erased values come from the world's own facts, not a hard-coded string.
+    worlds = load_worlds_beside(data_path / "questions.jsonl") or []
+    world = next((w for w in worlds if w["world_id"] == first_world), None)
+    if world is None:
+        return None
+    erased_terms = [
+        term.lower()
+        for f in world.get("facts", [])
+        if f.get("erased_on")
+        for term in [f["value"], *f.get("accept", [])]
+    ]
     dump_str = json.dumps(sys.inspect_memory(), ensure_ascii=False).lower()
-    return "late lab submission" not in dump_str
+    return not any(term in dump_str for term in erased_terms)
 
 
 def profile_memory_system(system_factory: Callable[[], MemorySystem], data_dir: str | Path) -> dict:
@@ -45,7 +56,7 @@ def profile_memory_system(system_factory: Callable[[], MemorySystem], data_dir: 
     data_path = Path(data_dir)
     questions = [json.loads(l) for l in (data_path / "questions.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     answers = run_system_on_split(system_factory, data_path)
-    report = score_answers(questions, answers)
+    report = score_answers(questions, answers, load_worlds_beside(data_path / "questions.jsonl"))
 
     budgets = {q["q_id"]: q["budget_tokens"] for q in questions}
     within_budget = sum(1 for a in answers if a.get("tokens_read", 0) <= budgets.get(a["q_id"], 500))

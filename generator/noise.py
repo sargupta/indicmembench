@@ -29,8 +29,12 @@ _ASR_CONFUSIONS: dict[str, list[str]] = {
 }
 
 
-def apply_asr_noise(text: str, level: str, rng: random.Random) -> str:
-    """Apply deterministic ASR-style character/token noise to text."""
+def apply_asr_noise(text: str, level: str, rng: random.Random, protect: list[str] | None = None) -> str:
+    """Apply deterministic ASR-style character/token noise to text.
+
+    Tokens that belong to any string in `protect` (the answer value and its aliases) are left
+    intact, so a gold answer is never made unrecoverable by simulated noise.
+    """
     if level not in _VALID_LEVELS:
         raise ValueError(f"Unknown ASR noise level '{level}'. Expected one of {sorted(_VALID_LEVELS)}.")
     if level == "none":
@@ -39,12 +43,16 @@ def apply_asr_noise(text: str, level: str, rng: random.Random) -> str:
     rate = 0.06 if level == "asr_light" else 0.16
     tokens = text.split(" ")
     noisy_tokens: list[str] = []
+    protected = {w.lower().strip(".,?!") for p in (protect or []) for w in p.split()}
 
     for tok in tokens:
         stripped = tok.rstrip(".,?!")
         punct = tok[len(stripped) :]
         lower = stripped.lower()
-        if rng.random() < rate and stripped:
+        roll = rng.random()  # draw for every token so protection does not shift later noise
+        if any(lower == w or lower.startswith(w + "-") for w in protected):
+            noisy_tokens.append(tok)
+        elif roll < rate and stripped:
             if lower in _ASR_CONFUSIONS:
                 noisy_tokens.append(rng.choice(_ASR_CONFUSIONS[lower]) + punct)
             elif len(stripped) > 4 and stripped.isalpha():

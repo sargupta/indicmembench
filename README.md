@@ -24,15 +24,18 @@ indicmembench/
 Requirements: Python 3.11+, `pyyaml`, `numpy`, `scipy`, `httpx`, `pytest`.
 
 ```bash
-# 1. Generate the pilot or public dev split (use --mode llm when API keys are set)
+# 1. Generate the pilot or public dev split (use --mode llm when API keys are set;
+#    the hidden test split is generated with --mode llm and needs GEMINI_API_KEY)
 python -m generator.generate --split pilot --mode template
 python -m generator.generate --split dev --mode template
 
-# 2. Run quality gates (ceiling >= 99%, balance, power analysis, leakage)
+# 2. Run quality gates (ceiling >= 99%, balance, power analysis, leakage, no-memory floor)
 python -m checks.ceiling --data-dir data/dev
 python -m checks.balance --data-dir data/dev
 python -m checks.power_analysis --data-dir data/pilot
 python -m checks.leakage --dev-dir data/dev --test-dir data/test
+python -m checks.shortcut_floor --data-dir data/dev   # no-memory answerers must score low
+python -m checks.answerability --data-dir data/dev   # gold survives in observable text; no mixed scripts
 
 # 3. Export native-speaker and expert-panel review samples
 python -m checks.native_review --data-dir data/dev --output-dir outputs/review --per-language 10

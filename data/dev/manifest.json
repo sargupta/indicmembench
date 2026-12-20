@@ -4,6 +4,7 @@
   "num_worlds": 35,
   "seed": 202612,
   "split": "dev",
+  "version": "1.0.1",
   "writer": {
     "model_family": "template",
     "model_id": "deterministic"

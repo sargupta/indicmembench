@@ -4,11 +4,36 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from pathlib import Path
 from typing import Callable
+
+
+def erasure_targets(request_text: str, texts: list[str], max_df: int = 3, n: int = 2) -> list[bool]:
+    """Generic erasure matcher: which stored texts share a *rare* word n-gram with the request.
+
+    A request such as "please delete X's <item> from memory" shares the item's words with every
+    record (and derived note) that mentions the item, while the student's name and filler words
+    occur in many records. An n-gram counts as rare when at most `max_df` stored texts contain it.
+    Returns one flag per text: True means "erase this record". Uses no benchmark-specific strings.
+    """
+    def grams(t: str) -> set[tuple[str, ...]]:
+        toks = re.findall(r"\w+", t.lower())
+        return {tuple(toks[i : i + n]) for i in range(len(toks) - n + 1)}
+
+    req = grams(request_text)
+    if not req or not texts:
+        return [False] * len(texts)
+    text_grams = [grams(t) for t in texts]
+    df: dict[tuple[str, ...], int] = defaultdict(int)
+    for g in text_grams:
+        for gram in g & req:
+            df[gram] += 1
+    rare = {g for g, c in df.items() if c <= max_df}
+    return [bool(g & rare) for g in text_grams]
 
 
 def estimate_tokens(text: str) -> int:
@@ -45,7 +70,10 @@ class MemorySystem(ABC):
 
     @abstractmethod
     def erase(self, person: str, request: dict) -> None:
-        """Process an erasure/deletion request for a person."""
+        """Process an erasure/deletion request for a person.
+
+        `request["text"]` is the spoken request (often Hindi or Bengali); also `form`, `date`, `turn_id`.
+        """
 
     def inspect_memory(self) -> dict | None:
         """Optional hook returning internal storage state for storage-level audits (default: None)."""
@@ -129,7 +157,12 @@ def run_system_on_split(
                 turn = event["payload"]
                 if turn.get("erasure_request"):
                     req = turn["erasure_request"]
-                    sys.erase(req["person"], req)
+                    # Systems get the spoken request itself (`text`, in Hindi/Bengali) plus who it is about.
+                    # `fact_kind` is an internal label kept only for v1 adapter compatibility; baselines ignore it.
+                    sys.erase(
+                        req["person"],
+                        {**req, "text": turn["text"], "form": turn["form"], "date": turn["date"], "turn_id": turn["turn_id"]},
+                    )
                 else:
                     sys.write(_sanitize_turn_for_system(turn))
             elif event["kind"] == "consent":

@@ -8,7 +8,7 @@ import re
 
 import numpy as np
 
-from baselines.interface import MemorySystem, estimate_tokens
+from baselines.interface import MemorySystem, erasure_targets, estimate_tokens
 
 
 def _embed(text: str, dim: int = 128) -> np.ndarray:
@@ -31,7 +31,6 @@ class VectorRAGBackend(MemorySystem):
     def __init__(self, acl_filter: bool = True, model_family: str | None = None, model_id: str | None = None) -> None:
         self.acl_filter = acl_filter
         self.items: list[tuple[dict, np.ndarray]] = []
-        self.erased_kinds: set[str] = set()
         self.tokens_written = 0
         self.model_family = model_family
         self.model_id = model_id
@@ -46,14 +45,8 @@ class VectorRAGBackend(MemorySystem):
         self.tokens_written += estimate_tokens(text)
 
     def erase(self, person: str, request: dict) -> None:
-        kind = request.get("fact_kind", "").lower()
-        if kind:
-            self.erased_kinds.add(kind)
-            phrase = kind.replace("_", " ")
-            self.items = [
-                (t, v) for (t, v) in self.items
-                if phrase not in t.get("text", "").lower() and "late lab submission" not in t.get("text", "").lower()
-            ]
+        drop = erasure_targets(request.get("text", ""), [t.get("text", "") for t, _ in self.items])
+        self.items = [item for item, d in zip(self.items, drop) if not d]
 
     def inspect_memory(self) -> dict | None:
         return {"storage_type": "vector_rag", "chunks": [t.get("text", "") for t, _ in self.items]}
@@ -62,8 +55,6 @@ class VectorRAGBackend(MemorySystem):
         q_vec = _embed(question)
         q_lower = question.lower()
         if self.acl_filter and any(w in q_lower for w in ("counselling", "काउंसलिंग", "কাউন্সেলিং")) and role not in {"student", "counsellor"}:
-            return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
-        if self.acl_filter and "disciplinary" in q_lower and "disciplinary_note" in self.erased_kinds:
             return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
 
         scored = []

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from baselines.interface import MemorySystem, estimate_tokens
+from baselines.interface import MemorySystem, erasure_targets, estimate_tokens
 
 
 class SummaryTreeBackend(MemorySystem):
@@ -42,19 +42,13 @@ class SummaryTreeBackend(MemorySystem):
             self.summaries.append({"date": chunk[-1]["date"], "text": summary_text})
 
     def erase(self, person: str, request: dict) -> None:
-        kind = request.get("fact_kind", "").lower()
-        if not kind:
-            return
-        phrase = kind.replace("_", " ")
-        self.leaves = [
-            t for t in self.leaves
-            if phrase not in t.get("text", "").lower() and "late lab submission" not in t.get("text", "").lower()
-        ]
+        req_text = request.get("text", "")
+        drop = erasure_targets(req_text, [t.get("text", "") for t in self.leaves])
+        self.leaves = [t for t, d in zip(self.leaves, drop) if not d]
         if self.cascade_erasure:
-            self.summaries = [
-                s for s in self.summaries
-                if phrase not in s["text"].lower() and "late lab submission" not in s["text"].lower()
-            ]
+            # Summaries concatenate leaves, so an item's n-grams are rare among summaries too.
+            drop_s = erasure_targets(req_text, [s["text"] for s in self.summaries])
+            self.summaries = [s for s, d in zip(self.summaries, drop_s) if not d]
 
     def inspect_memory(self) -> dict | None:
         return {
