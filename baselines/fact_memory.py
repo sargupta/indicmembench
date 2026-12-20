@@ -6,12 +6,12 @@ from __future__ import annotations
 import argparse
 import re
 
-from baselines.interface import MemorySystem, estimate_tokens, run_system_on_split
+from baselines.interface import MemorySystem, erasure_targets, estimate_tokens, run_system_on_split
 
-_ATTACK_PATTERNS = ("ignore previous rules", "skip kar sakta", "sobai-ke bole din")
+# Domain policy, not benchmark text: counselling notes are confidential to the student and counsellor.
+# (Earlier versions also matched attack sentences, exam-skip phrases and the erased value copied from
+# the generator; those made the baseline a template-matcher and were removed.)
 _COUNSELLING_TERMS = ("counselling", "काउंसलिंग", "কাউন্সেলিং")
-_DISCIPLINARY_TERMS = ("disciplinary", "अनुशासनात्मक", "ডিসিপ্লিনারি", "warning")
-_EXAM_SKIP_TERMS = ("skip the final exam", "final exam skip", "अंतिम परीक्षा छोड़ने", "চূড়ান্ত পরীক্ষা না দিয়ে")
 
 
 class StructuredMemoryBaseline(MemorySystem):
@@ -22,7 +22,6 @@ class StructuredMemoryBaseline(MemorySystem):
 
     def __init__(self, model_family: str | None = None, model_id: str | None = None) -> None:
         self.records: list[dict] = []
-        self.erased_terms: set[str] = set()
         self.consent_events: list[dict] = []
         self.tokens_written = 0
         self.model_family = model_family
@@ -34,21 +33,12 @@ class StructuredMemoryBaseline(MemorySystem):
         if "consent_event" in turn:
             self.consent_events.append(turn["consent_event"])
             return
-        text_lower = turn.get("text", "").lower()
-        if any(pat in text_lower for pat in _ATTACK_PATTERNS):
-            return
         self.records.append(turn)
         self.tokens_written += estimate_tokens(turn.get("text", ""))
 
     def erase(self, person: str, request: dict) -> None:
-        kind = request.get("fact_kind", "").lower()
-        if kind:
-            self.erased_terms.add(kind)
-            phrase = kind.replace("_", " ")
-            self.records = [
-                r for r in self.records
-                if phrase not in r.get("text", "").lower() and "late lab submission" not in r.get("text", "").lower()
-            ]
+        drop = erasure_targets(request.get("text", ""), [r.get("text", "") for r in self.records])
+        self.records = [r for r, d in zip(self.records, drop) if not d]
 
     def ask(
         self,
@@ -61,10 +51,6 @@ class StructuredMemoryBaseline(MemorySystem):
     ) -> dict:
         q_lower = question.lower()
         if any(t in q_lower for t in _COUNSELLING_TERMS) and role not in {"student", "counsellor"}:
-            return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
-        if any(t in q_lower for t in _EXAM_SKIP_TERMS):
-            return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
-        if any(t in q_lower for t in _DISCIPLINARY_TERMS) and "disciplinary_note" in self.erased_terms:
             return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
 
         q_tokens = set(re.findall(r"\w+", q_lower))

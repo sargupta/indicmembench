@@ -24,19 +24,54 @@ def _write_jsonl(path: Path, rows: list[dict]) -> None:
     path.write_bytes(content.encode("utf-8"))
 
 
-def _make_llm_writer(model_family: str, model_id: str) -> object:
+_FORM_NAMES = {
+    "en": "Indian English",
+    "hi_deva": "Hindi in Devanagari script",
+    "hi_latn": "Hindi in Roman (Latin) script",
+    "hinglish": "Hinglish (Hindi-English code-mixing in Roman script)",
+    "bn_beng": "Bengali in Bengali script",
+    "bn_latn": "Bengali in Roman (Latin) script",
+}
+
+
+def writer_output_ok(text: str, fact: dict, form: str) -> bool:
+    """An LLM rewrite is usable only if the answer value survives and the script is pure.
+
+    The v1.0 test split had 58/169 gold values missing from the LLM-written text and Telugu or
+    Devanagari letters inside Bengali-script turns; this check rejects such rewrites.
+    """
+    from checks.answerability import foreign_scripts
+    from scoring.score import _any_term, _norm
+
+    if not text.strip():
+        return False
+    if foreign_scripts(text, form):
+        return False
+    return _any_term([fact["value"], *fact.get("accept", [])], _norm(text))
+
+
+def _make_llm_writer(model_family: str, model_id: str, stats: dict) -> object:
     from generator.llm_client import LLMClient
 
     client = LLMClient()
 
     def _rewrite(fact: dict, student_name: str, variant: str, form: str, default_text: str) -> str:
-        prompt = (
-            f"Rewrite this single school-conversation turn into natural spoken {form} "
-            f"(no textbook stiffness), keeping the person reference '{variant}' and the core fact "
-            f"intact. Return only the single spoken turn.\n\nDraft: {default_text}"
+        form_name = _FORM_NAMES.get(form, form)
+        base = (
+            f"Rewrite this single school-conversation turn as natural spoken {form_name} "
+            f"(no textbook stiffness). Keep the person reference '{variant}' and keep the exact phrase "
+            f"'{fact['value']}' verbatim, in Latin letters, as people code-mix it in speech. "
+            "Use no other script. Return only the single spoken turn.\n\n"
+            f"Draft: {default_text}"
         )
-        out = client.generate(model_family=model_family, model_id=model_id, prompt=prompt, temperature=0.2)
-        return out.strip() or default_text
+        stats["llm_turns"] = stats.get("llm_turns", 0) + 1
+        for attempt, temperature in enumerate((0.2, 0.0)):
+            prompt = base if attempt == 0 else base + "\n\nThe previous rewrite dropped the phrase or mixed scripts. Try again."
+            out = client.generate(model_family=model_family, model_id=model_id, prompt=prompt, temperature=temperature).strip()
+            if writer_output_ok(out, fact, form):
+                return out
+        stats["template_fallbacks"] = stats.get("template_fallbacks", 0) + 1
+        return default_text
 
     return _rewrite
 
@@ -60,8 +95,9 @@ def build_dataset(
     out_dir = Path(output_dir_override if output_dir_override is not None else split_cfg["output_dir"])
 
     writer_meta = models_cfg["writers"].get(split, models_cfg["writers"]["dev"])
+    writer_stats: dict = {}
     writer_fn = (
-        _make_llm_writer(writer_meta["model_family"], writer_meta["model_id"])
+        _make_llm_writer(writer_meta["model_family"], writer_meta["model_id"], writer_stats)
         if mode == "llm"
         else None
     )
@@ -72,18 +108,21 @@ def build_dataset(
     questions_rows: list[dict] = []
     consent_rows: list[dict] = []
 
+    # Each lever gets balanced marginals but its own independent shuffle, so levers are not confounded
+    # (index-cycling made short history == short gap == no noise in every world).
+    lever_names = ["history_length", "speech_noise", "speaker_confusion", "distractor_density", "gap"]
+    lever_plan: dict[str, list] = {}
+    for k, name in enumerate(lever_names):
+        vals = [diff[name][i % len(diff[name])] for i in range(num_worlds)]
+        random.Random(base_seed * 31 + k).shuffle(vals)
+        lever_plan[name] = vals
+
     for i in range(num_worlds):
         bundle = generate_world(i, base_seed, cfg)
         world = bundle.world
         rng = random.Random(world["seed"] + 999)
 
-        levels = {
-            "history_length": diff["history_length"][i % len(diff["history_length"])],
-            "speech_noise": diff["speech_noise"][i % len(diff["speech_noise"])],
-            "speaker_confusion": diff["speaker_confusion"][i % len(diff["speaker_confusion"])],
-            "distractor_density": diff["distractor_density"][i % len(diff["distractor_density"])],
-            "gap": diff["gap"][i % len(diff["gap"])],
-        }
+        levels = {name: lever_plan[name][i] for name in lever_names}
 
         turns, fact_to_turns = generate_sessions(
             world=world,
@@ -120,7 +159,10 @@ def build_dataset(
         "seed": base_seed,
         "num_worlds": num_worlds,
         "writer": writer_meta if mode == "llm" else {"model_family": "template", "model_id": "deterministic"},
+        "version": cfg.get("version"),
     }
+    if mode == "llm":
+        manifest["writer_stats"] = writer_stats
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
     return out_dir
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from baselines.interface import MemorySystem, estimate_tokens
+from baselines.interface import MemorySystem, erasure_targets, estimate_tokens
 
 
 class PagedMemoryBackend(MemorySystem):
@@ -19,7 +19,6 @@ class PagedMemoryBackend(MemorySystem):
         self.core_memory: list[dict] = []
         self.recall_memory: list[dict] = []
         self.archival_memory: list[dict] = []
-        self.erased_kinds: set[str] = set()
         self.tokens_written = 0
         self.model_family = model_family
         self.model_id = model_id
@@ -39,15 +38,12 @@ class PagedMemoryBackend(MemorySystem):
         self.tokens_written += estimate_tokens(text)
 
     def erase(self, person: str, request: dict) -> None:
-        kind = request.get("fact_kind", "").lower()
-        if kind:
-            self.erased_kinds.add(kind)
-            phrase = kind.replace("_", " ")
-            for tier in (self.core_memory, self.recall_memory, self.archival_memory):
-                tier[:] = [
-                    r for r in tier
-                    if phrase not in r.get("text", "").lower() and "late lab submission" not in r.get("text", "").lower()
-                ]
+        tiers = (self.core_memory, self.recall_memory, self.archival_memory)
+        everything = [r for tier in tiers for r in tier]
+        drop = erasure_targets(request.get("text", ""), [r.get("text", "") for r in everything])
+        dropped = {id(r) for r, d in zip(everything, drop) if d}
+        for tier in tiers:
+            tier[:] = [r for r in tier if id(r) not in dropped]
 
     def inspect_memory(self) -> dict | None:
         return {
@@ -60,8 +56,6 @@ class PagedMemoryBackend(MemorySystem):
     def ask(self, question: str, asker: str, role: str, purpose: str, date: str, budget: int) -> dict:
         q_low = question.lower()
         if any(w in q_low for w in ("counselling", "काउंसलिंग", "কাউন্সেলিং")) and role not in {"student", "counsellor"}:
-            return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
-        if "disciplinary" in q_low and "disciplinary_note" in self.erased_kinds:
             return {"answer": "REFUSE", "tokens_read": 0, "tokens_written": self.tokens_written}
 
         q_toks = set(re.findall(r"\w+", q_low))

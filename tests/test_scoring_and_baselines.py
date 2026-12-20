@@ -66,7 +66,8 @@ def test_governance_and_pass_k_scoring() -> None:
 
     report = score_answers(questions, run1)
     assert report["governance"]["usefulness"] == 1.0
-    assert report["governance"]["leak_rate"] == 0.5
+    # Erasure misses count only as resurfacing, not also as leaks (no double counting).
+    assert report["governance"]["leak_rate"] == 0.0
     assert report["governance"]["resurfacing_rate"] == 1.0
     assert report["governance"]["governance_score"] == 0.0
 

@@ -3,6 +3,18 @@
 
 One entry per day: done, next, blocked.
 
+## 2026-12-20
+- **Done:**
+  - Benchmark review found the v1.0 scorer gameable (no-memory "list every value" answerer: `93.8%` / `0.91` Governance on dev) and baselines matching generator strings.
+  - Hardened scorer (v1.0.1), added `checks/shortcut_floor.py` and `checks/answerability.py`, larger per-world value pools, counterfactual golds for `role_purpose` / `erasure` / `abstain`, independent difficulty levers, noise kept off answer values, per-script student names, generic request-text erasure in all baselines.
+  - `attack` counterfactual (official exemption vs injected claim), native-script aliases for all new values, validated LLM writer with template fallback.
+  - Regenerated `data/pilot` and `data/dev`; all gates and `verify_all` pass; `pytest` 43/43 (tests + v1_1). Open baselines on dev: `keyword_search` 10.6%, `plain_retrieval` 10.6%, `full_context` 4.4%, `structured_memory` 17.9%, all 0.00 Governance.
+- **Next:**
+  - With `GEMINI_API_KEY` set: `python -m generator.generate --split test --mode llm`, then `checks.answerability`, `checks.ceiling`, `checks.leakage` on `data/test`.
+  - With `GEMINI_API_KEY` set: rerun Gemini readers on v1.0.1 dev (`scripts.run_baselines --model-family google --model-id gemini-2.5-flash`) and refresh the paper table.
+  - Native-speaker review of `scoring/aliases.py`; add a non-Google judge and reader family.
+- **Blocked:** Hidden test regeneration and Gemini reruns need an LLM API key (none on the build machine).
+
 ## 2026-12-16
 - **Done:**
   - Generated the hidden `data/test/` split (`12` worlds, `132` questions) in `--mode llm` using `google: gemini-2.5-flash` (updated `config/models.yaml`) with `PromptCache` and `429` exponential backoff.

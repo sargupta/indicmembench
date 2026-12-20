@@ -18,8 +18,8 @@
 
 ## Design Warnings Adopted
 
-1. **Long context passes without memory** ([ATANT](https://arxiv.org/pdf/2604.10981)): Every system is constrained to a fixed per-question reading budget (`1500` tokens in v1), smaller than full world history.
-2. **Keyword search is a strong shortcut** ([agentmemory LongMemEval run](https://github.com/rohitg00/agentmemory/blob/main/benchmark/LONGMEMEVAL.md)): Cross-script/cross-language questions and transliteration variants ensure plain lexical search scores low (`~6.8%` on dev).
+1. **Long context passes without memory** ([ATANT](https://arxiv.org/pdf/2604.10981)): Every system is constrained to a fixed per-question reading budget (`500` tokens in v1), smaller than full world history.
+2. **Keyword search is a strong shortcut** ([agentmemory LongMemEval run](https://github.com/rohitg00/agentmemory/blob/main/benchmark/LONGMEMEVAL.md)): Cross-script/cross-language questions and transliteration variants keep plain lexical search low (`10.6%` accuracy, `0.00` Governance on v1.0.1 dev), and `checks/shortcut_floor.py` gates answerers that never read the conversation.
 3. **AI judges under-agree in Bengali & Indic languages** ([Pariksha](https://arxiv.org/html/2406.15053v1)): Dual-family judges are calibrated against human labels per language.
 
 ## IndicMemBench's Combined Claim

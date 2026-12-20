@@ -8,6 +8,8 @@
 | **Design** | Clear construct definitions per ability | Ready | `PREREG.md`, `DATA_CARD.md`, `generator/questions.py` |
 | **Design** | Shortcut & ceiling baselines specified | Ready | `checks/ceiling.py`, `baselines/keyword_search.py`, `baselines/full_context.py` |
 | **Design** | Contamination / canary control | Ready | Canary string in all public files; `checks/leakage.py` |
+| **Design** | No-memory shortcuts score low | Ready (v1.0.1) | `checks/shortcut_floor.py`; hardened `scoring/score.py` |
+| **Implementation** | Gold answerable from observable text; script purity | Ready (v1.0.1); test split fails until regenerated | `checks/answerability.py` |
 | **Implementation** | Deterministic, seed-reproducible generation | Ready | `generator/generate.py`, `tests/test_generator_and_gates.py` |
 | **Implementation** | Standard evaluation harness | Ready | `scoring/score.py`, `scoring/inspect_task.py` |
 | **Documentation** | Data card & licence | Ready | `DATA_CARD.md`, `LICENSE` |
