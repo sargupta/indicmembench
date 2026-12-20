@@ -15,6 +15,14 @@ One entry per day: done, next, blocked.
   - Native-speaker review of `scoring/aliases.py`; add a non-Google judge and reader family.
 - **Blocked:** Hidden test regeneration and Gemini reruns need an LLM API key (none on the build machine).
 
+## 2026-12-20
+- **Done:**
+  - Regenerated the 26-world `v1.0.1` hidden `data/test/` split (`286` questions) in `--mode llm` (`gemini-2.5-flash`); passed `ceiling` (`1.0`), `balance`, `answerability` (`0` unanswerable / `0` script-impure), `shortcut_floor`, and `leakage` (`0` overlap).
+  - Re-ran the 7-architecture `gemini-2.5-flash` comparison on `outputs/dev_3w_v101` (`temporal_kg` `0.9091` acc / `0.7407` Gov, `structured_memory` `0.8788` / `0.5556`, `paged_memory` `0.8182` / `0.5111`, `vector_rag` `0.7576` / `0.4667`, `summary_tree` `0.6667` / `0.4000`, `full_context` `0.5758` / `0.4148`, `keyword_search` `0.2424` / `0.0000`).
+  - Merged `benchmark-hardening-v1.0.1` into `main`, pushed to `origin/main`, and rebuilt the `v1.0.1` SARGVISION handover zip.
+- **Next:**
+  - Send updated `v1.0.1` handover zip to `contact@sargvision.com` for Alyssa's L40 `SargSmriti` run, and collect native-speaker / expert-panel annotations on `outputs/review/`.
+
 ## 2026-12-16
 - **Done:**
   - Generated the hidden `data/test/` split (`12` worlds, `132` questions) in `--mode llm` using `google: gemini-2.5-flash` (updated `config/models.yaml`) with `PromptCache` and `429` exponential backoff.

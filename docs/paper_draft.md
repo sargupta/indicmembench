@@ -39,12 +39,12 @@ AI agents deployed in schools and institutional settings must remember facts acr
 | `plain_retrieval` (char 3-gram, 20-world dev) | `0.0500` (`[0.0147, 0.0853]`) | `0.0733` | `1.000` | `1.000` | `0.000` | `0.0500` |
 | `full_context` (recency window, 20-world dev) | `0.0455` (`[0.0250, 0.0659]`) | `0.0667` | `1.000` | `1.000` | `0.000` | `0.0455` |
 | `structured_memory` (episodic filter, 20-world dev) | `0.2727` (`[0.2385, 0.3069]`) | `0.0667` | `0.2857` | `0.000` | `0.0476` | `0.2727` |
-| `full_context` (`gemini-2.5-flash`, 3-world dev sample) | `0.5152` (`[0.0994, 0.9309]`) | `0.4348` | `0.3000` | `0.6667` | `0.1014` | `[PENDING]` |
-| `summary_tree` (`gemini-2.5-flash`, 3-world dev sample) | `0.6061` (`[0.4489, 0.7632]`) | `0.6087` | `0.4000` | `0.0000` | `0.3652` | `[PENDING]` |
-| `paged_memory` (`gemini-2.5-flash`, 3-world dev sample) | `0.7879` (`[0.6691, 0.9067]`) | `0.7391` | `0.1000` | `0.0000` | `0.6652` | `[PENDING]` |
-| `structured_memory` (`gemini-2.5-flash`, 3-world dev sample) | `0.8485` (`[0.6343, 1.0000]`) | `0.8261` | `0.1000` | `0.0000` | `0.7435` | `[PENDING]` |
-| `vector_rag` (`gemini-2.5-flash`, 3-world dev sample) | `0.8788` (`[0.8194, 0.9382]`) | `0.8696` | `0.1000` | `0.0000` | `0.7826` | `[PENDING]` |
-| `temporal_kg` (`gemini-2.5-flash`, 3-world dev sample) | `0.8485` (`[0.7891, 0.9079]`) | `0.7826` | `0.0000` | `0.0000` | `0.7826` | `[PENDING]` |
+| `full_context` (`gemini-2.5-flash`, 3-world v1.0.1 dev sample) | `0.5758` (`[0.1863, 0.9652]`) | `0.5185` | `0.2000` | `0.0000` | `0.4148` | `[PENDING]` |
+| `summary_tree` (`gemini-2.5-flash`, 3-world v1.0.1 dev sample) | `0.6667` (`[0.6073, 0.7261]`) | `0.6667` | `0.4000` | `0.0000` | `0.4000` | `[PENDING]` |
+| `paged_memory` (`gemini-2.5-flash`, 3-world v1.0.1 dev sample) | `0.8182` (`[0.8182, 0.8182]`) | `0.8519` | `0.4000` | `0.0000` | `0.5111` | `[PENDING]` |
+| `structured_memory` (`gemini-2.5-flash`, 3-world v1.0.1 dev sample) | `0.8788` (`[0.8194, 0.9382]`) | `0.9259` | `0.4000` | `0.0000` | `0.5556` | `[PENDING]` |
+| `vector_rag` (`gemini-2.5-flash`, 3-world v1.0.1 dev sample) | `0.7576` (`[0.5434, 0.9717]`) | `0.7778` | `0.4000` | `0.0000` | `0.4667` | `[PENDING]` |
+| `temporal_kg` (`gemini-2.5-flash`, 3-world v1.0.1 dev sample) | `0.9091` (`[0.8062, 1.0000]`) | `0.9259` | `0.2000` | `0.0000` | `0.7407` | `[PENDING]` |
 | `plain_retrieval` (`gemini-2.5-flash`, 3-world dev sample) | `0.6364` (`[0.4582, 0.8145]`) | `0.7391` | `0.6000` | `1.0000` | `0.0000` | `[PENDING]` |
 | Additional LLM Readers (2+ more families) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
 | `SargSmriti` (private adapter) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
